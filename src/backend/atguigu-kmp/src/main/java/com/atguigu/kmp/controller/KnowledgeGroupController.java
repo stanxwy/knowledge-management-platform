@@ -142,4 +142,16 @@ public class KnowledgeGroupController extends BaseController {
         knowledgeGroupService.removeKnowledgeGroup(id, this.getUserId());
         return AjaxResult.success("删除知识组成功");
     }
+
+    /**
+     * 查询未删除知识组，供其他位置的下拉列表选择。
+     *
+     * @return 知识组选项
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeGroup:list')") // 权限校验
+    @GetMapping("/groupOptions")
+    public AjaxResult groupOptions()
+    {
+        return AjaxResult.success(knowledgeGroupService.listKnowledgeGroupOptions());
+    }
 }

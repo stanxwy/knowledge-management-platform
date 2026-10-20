@@ -15,6 +15,7 @@ import com.ruoyi.system.service.ISysUserService;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -155,5 +156,25 @@ public class KnowledgeGroupServiceImpl extends ServiceImpl<KnowledgeGroupMapper,
         }
 
         return this.removeById(id);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<KnowledgeGroup> listKnowledgeGroupOptions()
+    {
+        List<KnowledgeGroup> groupOptions = this.lambdaQuery()
+                // 这里只查三列，够选择知识组即可。
+                .select(
+                    KnowledgeGroup::getId,
+                    KnowledgeGroup::getKnowledgeGroupName,
+                    KnowledgeGroup::getIsDefault
+                )
+                // 先按 `isDefault` 倒序，默认组自然排到最前面
+                .orderByDesc(KnowledgeGroup::getIsDefault)
+                // 名称相同时再用 ID 保证顺序稳定。
+                .orderByAsc(KnowledgeGroup::getKnowledgeGroupName)
+                .orderByAsc(KnowledgeGroup::getId)
+                .list();
+        return groupOptions;
     }
 }

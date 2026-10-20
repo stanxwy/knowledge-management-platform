@@ -1,5 +1,7 @@
 package com.atguigu.kmp.service;
 
+import java.util.List;
+
 import com.atguigu.kmp.entity.KnowledgeGroup;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -48,4 +50,11 @@ public interface KnowledgeGroupService extends IService<KnowledgeGroup> {
      * @return 是否删除成功
      */
     boolean removeKnowledgeGroup(Long id, Long userId);
+
+    /**
+     * 查询知识组下拉选项。
+     *
+     * @return 仅包含 ID、名称和默认标志的知识组
+     */
+    List<KnowledgeGroup> listKnowledgeGroupOptions();
 }
