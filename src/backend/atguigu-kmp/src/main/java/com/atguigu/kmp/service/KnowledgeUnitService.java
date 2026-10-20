@@ -1,6 +1,8 @@
 package com.atguigu.kmp.service;
 
 import com.atguigu.kmp.entity.KnowledgeUnit;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
 
 /**
@@ -12,5 +14,12 @@ import com.baomidou.mybatisplus.spring.service.IService;
  * @since 2026-10-20
  */
 public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
-
+    /**
+     * 按名称和知识组分页查询知识单元。
+     *
+     * @param page 分页参数
+     * @param query 查询条件
+     * @return 知识单元分页
+     */
+    IPage<KnowledgeUnit> pageKnowledgeUnits(Page<KnowledgeUnit> page, KnowledgeUnit query);    
 }

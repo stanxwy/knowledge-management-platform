@@ -1,9 +1,24 @@
 package com.atguigu.kmp.service.impl;
 
+import com.atguigu.kmp.config.KmpConfig;
+import com.atguigu.kmp.entity.KnowledgeGroup;
 import com.atguigu.kmp.entity.KnowledgeUnit;
 import com.atguigu.kmp.mapper.KnowledgeUnitMapper;
+import com.atguigu.kmp.service.KnowledgeGroupService;
 import com.atguigu.kmp.service.KnowledgeUnitService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.ruoyi.common.utils.StringUtils;
+
+import lombok.extern.slf4j.Slf4j;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,6 +30,83 @@ import org.springframework.stereotype.Service;
  * @since 2026-10-20
  */
 @Service
+@Slf4j 
 public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, KnowledgeUnit> implements KnowledgeUnitService {
+
+    /** {@inheritDoc} */
+    @Override
+    public IPage<KnowledgeUnit> pageKnowledgeUnits(Page<KnowledgeUnit> page, KnowledgeUnit query)
+    {
+        log.info("开始分页查询知识单元，pageNum={}，pageSize={}", page.getCurrent(), page.getSize());
+        // 获取知识单元名称, 去除空格, 或将空字符串转为null
+        String knowledgeUnitName = StringUtils.trimToNull(query.getKnowledgeUnitName());
+
+        LambdaQueryWrapper<KnowledgeUnit> wrapper = new LambdaQueryWrapper<KnowledgeUnit>()
+            
+                // like 和 eq 的第一个参数就是开关，为空时不会拼接对应条件。
+                .like(knowledgeUnitName != null, KnowledgeUnit::getKnowledgeUnitName, knowledgeUnitName)
+                .eq(query.getKnowledgeGroupId() != null, KnowledgeUnit::getKnowledgeGroupId, query.getKnowledgeGroupId())
+                .orderByDesc(KnowledgeUnit::getUpdateTime)
+                .orderByDesc(KnowledgeUnit::getId);
+
+        // 执行分页查询
+        IPage<KnowledgeUnit> result = this.page(page, wrapper);
+        
+        // 补知识组名称
+        this.fillKnowledgeGroupNames(result.getRecords());
+        // 补充文档下载地址
+        this.fillOriginalFileDownloadUrls(result.getRecords());
+
+        return result;
+    }
+
+    @Autowired
+    private KnowledgeGroupService knowledgeGroupService;
+
+    /** 批量补充当前页知识组名称，避免 N+1 查询。 */
+    private void fillKnowledgeGroupNames(List<KnowledgeUnit> knowledgeUnitList)
+    {
+        // 获取所有知识组 ID
+        List<Long> groupIds = knowledgeUnitList.stream()
+                .map(KnowledgeUnit::getKnowledgeGroupId)
+                .distinct()
+                .toList();
+        if (groupIds.isEmpty())
+        {
+            return;
+        }
+
+        // 创建知识组 id -> 名称 的映射
+        Map<Long, String> groupNameMap = new HashMap<>();
+
+        // 批量查询知识组名称
+        List<KnowledgeGroup> knowledgeGroupList = knowledgeGroupService.listByIds(groupIds);
+
+        // 填充知识组 id -> 名称 集合
+        for (KnowledgeGroup knowledgeGroup : knowledgeGroupList)
+        {
+            groupNameMap.put(knowledgeGroup.getId(), knowledgeGroup.getKnowledgeGroupName());
+        }
+
+        // 填充知识单元所属的知识组名称
+        for (KnowledgeUnit knowledgeUnit : knowledgeUnitList)
+        {
+            knowledgeUnit.setKnowledgeGroupName(groupNameMap.get(knowledgeUnit.getKnowledgeGroupId()));
+        }
+    }
+
+    @Autowired
+    private KmpConfig kmpConfig;
+
+    /** 为对外返回的知识单元批量补充 MinIO 完整下载地址。 */
+    private void fillOriginalFileDownloadUrls(List<KnowledgeUnit> knowledgeUnitList)
+    {
+        String endpoint = kmpConfig.getMinioPublicEndpoint();
+        for (KnowledgeUnit knowledgeUnit : knowledgeUnitList)
+        {
+            String downloadUrl = endpoint + knowledgeUnit.getOriginalFileDownloadUrl();
+            knowledgeUnit.setOriginalFileDownloadUrl(downloadUrl);
+        }
+    }
 
 }
