@@ -3,6 +3,7 @@ package com.atguigu.kmp.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -12,6 +13,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.page.TableSupport;
@@ -62,5 +64,18 @@ public class KnowledgeUnitController extends BaseController {
         response.setCode(HttpStatus.SUCCESS);
         response.setMsg("查询成功");
         return response;
+    }
+
+    /**
+     * 查询知识单元基础详情。
+     *
+     * @param id 知识单元 ID
+     * @return 不含切片正文的详情
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeUnit:query')")
+    @GetMapping("/{id}")
+    public AjaxResult getInfo(@PathVariable Long id)
+    {
+        return AjaxResult.success(knowledgeUnitService.getKnowledgeUnitDetail(id));
     }
 }

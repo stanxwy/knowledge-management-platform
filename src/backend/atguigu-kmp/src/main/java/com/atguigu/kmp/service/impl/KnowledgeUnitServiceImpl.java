@@ -10,7 +10,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.system.service.ISysUserService;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -109,4 +111,37 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
         }
     }
 
+    @Autowired
+    private ISysUserService sysUserService;
+
+
+    /** {@inheritDoc} */
+    @Override
+    public KnowledgeUnit getKnowledgeUnitDetail(Long id)
+    {
+        log.info("开始查询知识单元详情，knowledgeUnitId={}", id);
+
+        KnowledgeUnit knowledgeUnit = this.getById(id);
+        KnowledgeGroup knowledgeGroup = knowledgeGroupService.getById(knowledgeUnit.getKnowledgeGroupId());
+        knowledgeUnit.setKnowledgeGroupName(knowledgeGroup == null ? null : knowledgeGroup.getKnowledgeGroupName());
+        knowledgeUnit.setCreateUserName(this.findUserDisplayName(knowledgeUnit.getCreateUserId()));
+        knowledgeUnit.setUpdateUserName(this.findUserDisplayName(knowledgeUnit.getUpdateUserId()));
+
+        String endpoint = kmpConfig.getMinioPublicEndpoint();
+        String downloadUrl = endpoint + knowledgeUnit.getOriginalFileDownloadUrl();
+        knowledgeUnit.setOriginalFileDownloadUrl(downloadUrl);
+
+        return knowledgeUnit;
+    }
+
+    /** 根据用户 ID 获取详情展示名称。 */
+    private String findUserDisplayName(Long userId)
+    {
+        if (userId == null)
+        {
+            return null;
+        }
+        SysUser user = sysUserService.selectUserById(userId);
+        return user == null ? null : user.getNickName();
+    }
 }

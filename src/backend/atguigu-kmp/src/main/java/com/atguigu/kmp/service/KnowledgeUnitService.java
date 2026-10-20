@@ -22,4 +22,12 @@ public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
      * @return 知识单元分页
      */
     IPage<KnowledgeUnit> pageKnowledgeUnits(Page<KnowledgeUnit> page, KnowledgeUnit query);    
+
+    /**
+     * 查询不加载切片正文的基础详情。
+     *
+     * @param id 知识单元 ID
+     * @return 基础详情
+     */
+    KnowledgeUnit getKnowledgeUnitDetail(Long id);
 }
