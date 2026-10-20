@@ -7,10 +7,14 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.system.service.ISysUserService;
 
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,6 +28,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j 
 public class KnowledgeGroupServiceImpl extends ServiceImpl<KnowledgeGroupMapper, KnowledgeGroup> implements KnowledgeGroupService {
+    
     /** {@inheritDoc} */
     @Override
     public IPage<KnowledgeGroup> pageKnowledgeGroups(Page<KnowledgeGroup> page, KnowledgeGroup query)
@@ -45,5 +50,34 @@ public class KnowledgeGroupServiceImpl extends ServiceImpl<KnowledgeGroupMapper,
 
         // 执行查询并返回结果
         return this.page(page, wrapper);
+    }
+
+    @Autowired
+    private ISysUserService sysUserService;
+
+    /** {@inheritDoc} */
+    @Override
+    public KnowledgeGroup getKnowledgeGroupDetail(Long id)
+    {
+        log.info("获取知识组详情，id={}", id);
+        KnowledgeGroup knowledgeGroup = this.getById(id);
+        if (knowledgeGroup == null)
+        {
+            throw new ServiceException("知识组不存在或已删除");
+        }
+        knowledgeGroup.setCreateUserName(this.findUserDisplayName(knowledgeGroup.getCreateUserId()));
+        knowledgeGroup.setUpdateUserName(this.findUserDisplayName(knowledgeGroup.getUpdateUserId()));
+        return knowledgeGroup;
+    }
+
+    /** 根据用户 ID 获取用于展示的昵称。 */
+    private String findUserDisplayName(Long userId)
+    {
+        if (userId == null)
+        {
+            return null;
+        }
+        SysUser user = sysUserService.selectUserById(userId);
+        return user.getNickName();
     }
 }

@@ -23,4 +23,12 @@ public interface KnowledgeGroupService extends IService<KnowledgeGroup> {
      */
     IPage<KnowledgeGroup> pageKnowledgeGroups(Page<KnowledgeGroup> page, KnowledgeGroup query);
 
+    /**
+     * 查询知识组详情。
+     *
+     * @param id 知识组 ID
+     * @return 知识组详情
+     */
+    KnowledgeGroup getKnowledgeGroupDetail(Long id);
+
 }

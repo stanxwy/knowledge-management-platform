@@ -3,6 +3,7 @@ package com.atguigu.kmp.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -12,6 +13,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.page.TableSupport;
@@ -66,4 +68,19 @@ public class KnowledgeGroupController extends BaseController {
         return response;
     }
 
+    /**
+     * 查询知识组详情。
+     *
+     * @param id 知识组 ID
+     * @return 知识组详情
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeGroup:query')")
+    @GetMapping("/{id}")
+    public AjaxResult getInfo(@PathVariable Long id)
+    {
+        // 调用服务层方法，获取知识组详情
+        KnowledgeGroup knowledgeGroup = knowledgeGroupService.getKnowledgeGroupDetail(id);
+        // 返回成功响应
+        return AjaxResult.success(knowledgeGroup);
+    }
 }
