@@ -134,4 +134,26 @@ public class KnowledgeGroupServiceImpl extends ServiceImpl<KnowledgeGroupMapper,
         this.saveOrUpdate(knowledgeGroup);
         return knowledgeGroup.getId();
     }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeKnowledgeGroup(Long id, Long userId)
+    {
+        log.info("删除知识组，userId={}，knowledgeGroupId={}", userId, id);
+
+        KnowledgeGroup knowledgeGroup = this.getById(id);
+        if (knowledgeGroup == null)
+        {
+            throw new ServiceException("知识组不存在或已删除");
+        }
+
+        if (Integer.valueOf(1).equals(knowledgeGroup.getIsDefault()))
+        {
+            log.warn("知识组删除被阻止，userId={}，knowledgeGroupId={}，reason=default", userId, id);
+            throw new ServiceException("默认知识组不能删除，请先取消默认设置");
+        }
+
+        return this.removeById(id);
+    }
 }

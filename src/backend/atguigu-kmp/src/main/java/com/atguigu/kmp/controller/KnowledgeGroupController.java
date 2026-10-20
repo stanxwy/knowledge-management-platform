@@ -3,6 +3,7 @@ package com.atguigu.kmp.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -125,5 +126,20 @@ public class KnowledgeGroupController extends BaseController {
         }
         knowledgeGroupService.saveKnowledgeGroup(knowledgeGroup, this.getUserId());
         return AjaxResult.success("修改知识组成功");
+    }
+
+    /**
+     * 删除知识组。
+     *
+     * @param id 知识组 ID
+     * @return 删除结果
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeGroup:remove')")
+    @Log(title = "知识组管理", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{id}")
+    public AjaxResult remove(@PathVariable Long id)
+    {
+        knowledgeGroupService.removeKnowledgeGroup(id, this.getUserId());
+        return AjaxResult.success("删除知识组成功");
     }
 }

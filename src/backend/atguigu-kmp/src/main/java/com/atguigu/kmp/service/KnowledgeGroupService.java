@@ -39,4 +39,13 @@ public interface KnowledgeGroupService extends IService<KnowledgeGroup> {
      * @return 保存后的知识组 ID
      */
     Long saveKnowledgeGroup(KnowledgeGroup knowledgeGroup, Long userId);
+
+    /**
+     * 校验默认组限制后逻辑删除知识组。
+     *
+     * @param id 知识组 ID
+     * @param userId 当前登录用户 ID
+     * @return 是否删除成功
+     */
+    boolean removeKnowledgeGroup(Long id, Long userId);
 }
