@@ -10,7 +10,8 @@ import org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration;
  * @author ruoyi
  */
 @SpringBootApplication(
-        exclude = { DataSourceAutoConfiguration.class })
+        exclude = { DataSourceAutoConfiguration.class },
+        scanBasePackages = { "com.ruoyi" , "com.atguigu.kmp"})
 public class RuoYiApplication
 {
     public static void main(String[] args)
