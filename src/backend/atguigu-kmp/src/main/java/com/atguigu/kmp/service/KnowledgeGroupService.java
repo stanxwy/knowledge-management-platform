@@ -1,6 +1,8 @@
 package com.atguigu.kmp.service;
 
 import com.atguigu.kmp.entity.KnowledgeGroup;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
 
 /**
@@ -12,5 +14,13 @@ import com.baomidou.mybatisplus.spring.service.IService;
  * @since 2026-10-20
  */
 public interface KnowledgeGroupService extends IService<KnowledgeGroup> {
+    /**
+     * 分页查询未删除知识组。
+     *
+     * @param page MyBatis-Plus 分页参数
+     * @param query 查询条件
+     * @return 知识组分页数据
+     */
+    IPage<KnowledgeGroup> pageKnowledgeGroups(Page<KnowledgeGroup> page, KnowledgeGroup query);
 
 }

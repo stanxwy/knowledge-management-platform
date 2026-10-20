@@ -3,7 +3,14 @@ package com.atguigu.kmp.service.impl;
 import com.atguigu.kmp.entity.KnowledgeGroup;
 import com.atguigu.kmp.mapper.KnowledgeGroupMapper;
 import com.atguigu.kmp.service.KnowledgeGroupService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.ruoyi.common.utils.StringUtils;
+
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,6 +22,28 @@ import org.springframework.stereotype.Service;
  * @since 2026-10-20
  */
 @Service
+@Slf4j 
 public class KnowledgeGroupServiceImpl extends ServiceImpl<KnowledgeGroupMapper, KnowledgeGroup> implements KnowledgeGroupService {
+    /** {@inheritDoc} */
+    @Override
+    public IPage<KnowledgeGroup> pageKnowledgeGroups(Page<KnowledgeGroup> page, KnowledgeGroup query)
+    {
+        log.info("分页查询知识组列表");
+        
+        // 获取知识组名称, 去除空格, 或将空字符串转为null
+        String normalizedName = StringUtils.trimToNull(query.getKnowledgeGroupName());
 
+        // 构建查询条件
+        LambdaQueryWrapper<KnowledgeGroup> wrapper = new LambdaQueryWrapper<KnowledgeGroup>()
+            
+                // like 的第一个参数就是开关，为空时不会拼接对应条件。
+                .like(StringUtils.hasText(normalizedName), KnowledgeGroup::getKnowledgeGroupName, normalizedName)
+
+                // 按照更新时间降序排序, 按照ID降序排序
+                .orderByDesc(KnowledgeGroup::getUpdateTime)
+                .orderByDesc(KnowledgeGroup::getId);
+
+        // 执行查询并返回结果
+        return this.page(page, wrapper);
+    }
 }
