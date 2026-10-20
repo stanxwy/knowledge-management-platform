@@ -1,0 +1,92 @@
+# atguigu/query_process/nodes/node_web_search_mcp.py
+import asyncio
+import json
+
+import httpx2
+
+from mcp.client.streamable_http import streamable_http_client
+
+from atguigu.config.config import mcp_config
+from atguigu.query_process.base import NodeBase
+from atguigu.query_process.state import QueryGraphState
+from atguigu.tool.logger import logger
+from atguigu.utils.mongo_history_utils import format_json
+from mcp import Client
+
+class NodeWebSearchMcp(NodeBase):
+    """
+    节点功能，调用外部搜索引擎补充信息
+    """
+
+    # 覆盖基类的 name 属性，标识节点名称
+    name: str = "node_web_search_mcp"
+
+    def process(self, state: QueryGraphState):
+        try:
+            query = state.get("rewritten_query")
+            result = asyncio.run(self._mcp_call(query))
+
+            result_dict = json.loads(result.content[0].text)
+            pages = result_dict.get("pages") or []
+
+            docs = []
+            for item in pages:
+                snippet = item.get("snippet") or ""
+                title = item.get("title") or ""
+                url = item.get("url") or ""
+                docs.append({"title": title, "snippet": snippet, "url": url})
+
+            return {"web_search_docs": docs}
+        except Exception as e:
+            logger.exception(f"MCP调用失败:{e}")
+            return {"web_search_docs": []}
+
+    # async def _mcp_call(self, query: str):
+    #     async with MCPServerStreamableHttp(
+    #             name="search_mcp",
+    #             params={
+    #                 "url": mcp_config.mcp_base_url,
+    #                 "headers": {"Authorization": f"Bearer {mcp_config.api_key}"},
+    #                 "timeout": 30,  # http连接的超时时间
+    #             },
+    #             cache_tools_list=True,
+    #             max_retry_attempts=3,
+    #             # MCP协议层面等待对方回复消息的最长时间
+    #             # 包括握手、列出工具列表、调用当前工具
+    #             client_session_timeout_seconds=30
+    #     ) as server:
+    #         # 阿里云百炼不支持Agent模型
+    #         # 使用call_tool
+    #         result = await server.call_tool(
+    #             tool_name="bailian_web_search",
+    #             arguments={"query": query, "count": 5}
+    #         )
+    #         return result
+    async def _mcp_call(self, query: str):
+        headers = {"Authorization": f"Bearer {mcp_config.api_key}"}
+        async with httpx2.AsyncClient(headers=headers, timeout=30.0) as http_client:
+            transport = streamable_http_client(
+                mcp_config.mcp_base_url,
+                http_client=http_client,
+                terminate_on_close=False,
+            )
+            async with Client(
+                    transport,
+                    mode="legacy",
+                    read_timeout_seconds=30,
+                    cache=None,
+            ) as client:
+                return await client.call_tool(
+                    name="bailian_web_search",
+                    arguments={"query": query, "count": 5},
+                )
+
+
+if __name__ == '__main__':
+    init_state = {
+        "rewritten_query": "BrotherHAK180烫金机D01WD7001-00如何使用？"
+    }
+
+    node_web_search_mcp = NodeWebSearchMcp()
+    result = node_web_search_mcp(init_state)
+    logger.info(format_json(result))
