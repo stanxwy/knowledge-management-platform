@@ -6,6 +6,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,6 +23,7 @@ import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.page.TableSupport;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.exception.ServiceException;
 
 /**
  * <p>
@@ -104,5 +106,24 @@ public class KnowledgeGroupController extends BaseController {
         knowledgeGroup.setId(null);
         Long id = knowledgeGroupService.saveKnowledgeGroup(knowledgeGroup, this.getUserId());
         return AjaxResult.success("新增知识组成功", id);
+    }
+
+    /**
+     * 编辑知识组。
+     *
+     * @param knowledgeGroup 编辑数据
+     * @return 修改结果
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeGroup:edit')")
+    @Log(title = "知识组管理", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@Validated @RequestBody KnowledgeGroup knowledgeGroup)
+    {
+        if (knowledgeGroup.getId() == null || knowledgeGroup.getId() <= 0)
+        {
+            throw new ServiceException("知识组 ID 不正确");
+        }
+        knowledgeGroupService.saveKnowledgeGroup(knowledgeGroup, this.getUserId());
+        return AjaxResult.success("修改知识组成功");
     }
 }

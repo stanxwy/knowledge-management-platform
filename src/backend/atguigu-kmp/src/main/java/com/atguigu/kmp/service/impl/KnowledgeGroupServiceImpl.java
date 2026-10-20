@@ -104,10 +104,21 @@ public class KnowledgeGroupServiceImpl extends ServiceImpl<KnowledgeGroupMapper,
             knowledgeGroup.setUpdateTime(null);
             knowledgeGroup.setIsDeleted(0);
         } 
-        else 
+        else
         {
-            // TODO 编辑
+            if (this.getById(knowledgeGroup.getId()) == null)
+            {
+                throw new ServiceException("知识组不存在或已删除");
+            }
+
+            knowledgeGroup.setCreateUserId(null);
+            knowledgeGroup.setCreateTime(null);
+            knowledgeGroup.setUpdateUserId(userId);
+            knowledgeGroup.setUpdateTime(now);
+            knowledgeGroup.setIsDeleted(null);
         }
+
+        // TODO 处理默认知识组
 
         this.saveOrUpdate(knowledgeGroup);
         return knowledgeGroup.getId();
