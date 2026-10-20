@@ -3,6 +3,7 @@ package com.atguigu.kmp.controller;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -97,5 +98,20 @@ public class KnowledgeUnitController extends BaseController {
     {
         knowledgeUnitService.saveKnowledgeUnitBaseInfo(knowledgeUnit, this.getUserId());
         return AjaxResult.success("修改知识单元成功");
+    }
+
+    /**
+     * 物理删除外部文档切片后逻辑删除知识单元平台元数据。
+     *
+     * @param id 知识单元 ID
+     * @return 删除结果
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeUnit:remove')")
+    @Log(title = "知识单元管理", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{id}")
+    public AjaxResult remove(@PathVariable Long id)
+    {
+        knowledgeUnitService.removeKnowledgeUnit(id);
+        return AjaxResult.success("删除知识单元成功");
     }
 }

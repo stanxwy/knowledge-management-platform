@@ -39,4 +39,12 @@ public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
      * @return 知识单元 ID
      */
     Long saveKnowledgeUnitBaseInfo(KnowledgeUnit knowledgeUnit, Long userId);
+
+    /**
+     * 物理删除外部文档切片后逻辑删除平台元数据。
+     *
+     * @param id 知识单元 ID
+     * @return 是否删除成功
+     */
+    boolean removeKnowledgeUnit(Long id);
 }

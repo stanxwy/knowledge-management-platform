@@ -167,4 +167,14 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
 
         return knowledgeUnitId;
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeKnowledgeUnit(Long id)
+    {
+        log.info("开始逻辑删除知识单元，knowledgeUnitId={}", id);
+
+        // TODO 删除知识单元下的全部切片信息
+        return this.removeById(id);
+    }
 }
