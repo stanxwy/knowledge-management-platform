@@ -2,8 +2,11 @@ package com.atguigu.kmp.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -11,12 +14,14 @@ import com.atguigu.kmp.entity.KnowledgeUnit;
 import com.atguigu.kmp.service.KnowledgeUnitService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.page.TableSupport;
+import com.ruoyi.common.enums.BusinessType;
 
 /**
  * <p>
@@ -77,5 +82,20 @@ public class KnowledgeUnitController extends BaseController {
     public AjaxResult getInfo(@PathVariable Long id)
     {
         return AjaxResult.success(knowledgeUnitService.getKnowledgeUnitDetail(id));
+    }
+
+    /**
+     * 修改名称和所属知识组。
+     *
+     * @param knowledgeUnit 只使用 ID、名称和所属组字段
+     * @return 修改结果
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeUnit:edit')")
+    @Log(title = "知识单元管理", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@Validated(KnowledgeUnit.Edit.class) @RequestBody KnowledgeUnit knowledgeUnit)
+    {
+        knowledgeUnitService.saveKnowledgeUnitBaseInfo(knowledgeUnit, this.getUserId());
+        return AjaxResult.success("修改知识单元成功");
     }
 }

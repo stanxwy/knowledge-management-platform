@@ -30,4 +30,13 @@ public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
      * @return 基础详情
      */
     KnowledgeUnit getKnowledgeUnitDetail(Long id);
+
+    /**
+     * 只修改知识单元名称和所属组。
+     *
+     * @param knowledgeUnit 编辑对象
+     * @param userId 当前用户 ID
+     * @return 知识单元 ID
+     */
+    Long saveKnowledgeUnitBaseInfo(KnowledgeUnit knowledgeUnit, Long userId);
 }

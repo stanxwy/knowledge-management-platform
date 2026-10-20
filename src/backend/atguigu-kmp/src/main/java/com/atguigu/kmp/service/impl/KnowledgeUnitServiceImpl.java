@@ -16,12 +16,14 @@ import com.ruoyi.system.service.ISysUserService;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * <p>
@@ -143,5 +145,26 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
         }
         SysUser user = sysUserService.selectUserById(userId);
         return user == null ? null : user.getNickName();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long saveKnowledgeUnitBaseInfo(KnowledgeUnit knowledgeUnit, Long userId)
+    {
+        Long knowledgeUnitId = knowledgeUnit.getId();
+        log.info("开始修改知识单元基础信息，userId={}，knowledgeUnitId={}", userId, knowledgeUnitId);
+
+        // 只构造可编辑字段的更新条件，防止页面篡改文档标识、文件和统计。
+        this.lambdaUpdate()
+                .eq(KnowledgeUnit::getId, knowledgeUnitId)
+                //只修改字段白名单
+                .set(KnowledgeUnit::getKnowledgeUnitName, knowledgeUnit.getKnowledgeUnitName())
+                .set(KnowledgeUnit::getKnowledgeGroupId, knowledgeUnit.getKnowledgeGroupId())
+                .set(KnowledgeUnit::getUpdateUserId, userId)
+                .set(KnowledgeUnit::getUpdateTime, LocalDateTime.now())
+                .update();
+
+        return knowledgeUnitId;
     }
 }
