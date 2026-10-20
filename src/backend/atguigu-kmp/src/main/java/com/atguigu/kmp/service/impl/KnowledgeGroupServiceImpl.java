@@ -14,8 +14,11 @@ import com.ruoyi.system.service.ISysUserService;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.LocalDateTime;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * <p>
@@ -79,5 +82,34 @@ public class KnowledgeGroupServiceImpl extends ServiceImpl<KnowledgeGroupMapper,
         }
         SysUser user = sysUserService.selectUserById(userId);
         return user.getNickName();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long saveKnowledgeGroup(KnowledgeGroup knowledgeGroup, Long userId)
+    {
+
+        boolean editing = knowledgeGroup.getId() != null;
+        log.info("开始{}知识组", editing ? "编辑" : "新增");
+
+        LocalDateTime now = LocalDateTime.now();
+        if (!editing)
+        {
+            // 新增接口必须忽略客户端伪造的主键和全部只允许后端赋值的字段。
+            knowledgeGroup.setId(null);
+            knowledgeGroup.setCreateUserId(userId);
+            knowledgeGroup.setCreateTime(now);
+            knowledgeGroup.setUpdateUserId(null);
+            knowledgeGroup.setUpdateTime(null);
+            knowledgeGroup.setIsDeleted(0);
+        } 
+        else 
+        {
+            // TODO 编辑
+        }
+
+        this.saveOrUpdate(knowledgeGroup);
+        return knowledgeGroup.getId();
     }
 }

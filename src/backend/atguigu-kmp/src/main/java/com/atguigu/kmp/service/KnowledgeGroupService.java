@@ -31,4 +31,12 @@ public interface KnowledgeGroupService extends IService<KnowledgeGroup> {
      */
     KnowledgeGroup getKnowledgeGroupDetail(Long id);
 
+    /**
+     * 新增或编辑知识组，并维护唯一默认组。
+     *
+     * @param knowledgeGroup 待保存的知识组
+     * @param userId 当前登录用户 ID
+     * @return 保存后的知识组 ID
+     */
+    Long saveKnowledgeGroup(KnowledgeGroup knowledgeGroup, Long userId);
 }

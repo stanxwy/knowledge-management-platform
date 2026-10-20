@@ -2,8 +2,11 @@ package com.atguigu.kmp.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -11,12 +14,14 @@ import com.atguigu.kmp.entity.KnowledgeGroup;
 import com.atguigu.kmp.service.KnowledgeGroupService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.HttpStatus;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.page.TableSupport;
+import com.ruoyi.common.enums.BusinessType;
 
 /**
  * <p>
@@ -82,5 +87,22 @@ public class KnowledgeGroupController extends BaseController {
         KnowledgeGroup knowledgeGroup = knowledgeGroupService.getKnowledgeGroupDetail(id);
         // 返回成功响应
         return AjaxResult.success(knowledgeGroup);
+    }
+
+    /**
+     * 新增知识组。
+     *
+     * @param knowledgeGroup 新增数据
+     * @return 新增结果及数据库生成的 ID
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeGroup:add')")
+    @Log(title = "知识组管理", businessType = BusinessType.INSERT)
+    @PostMapping
+    public AjaxResult add(@Validated @RequestBody KnowledgeGroup knowledgeGroup)
+    {
+        // 即使客户端传入主键，新增接口也只执行 INSERT。
+        knowledgeGroup.setId(null);
+        Long id = knowledgeGroupService.saveKnowledgeGroup(knowledgeGroup, this.getUserId());
+        return AjaxResult.success("新增知识组成功", id);
     }
 }
