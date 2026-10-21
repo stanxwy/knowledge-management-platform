@@ -98,7 +98,7 @@ public class KnowledgeGroupServiceImpl extends ServiceImpl<KnowledgeGroupMapper,
         if (!editing)
         {
             // 新增接口必须忽略客户端伪造的主键和全部只允许后端赋值的字段。
-            knowledgeGroup.setId(null);
+            // knowledgeGroup.setId(null);
             knowledgeGroup.setCreateUserId(userId);
             knowledgeGroup.setCreateTime(now);
             knowledgeGroup.setUpdateUserId(null);

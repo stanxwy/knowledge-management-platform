@@ -83,6 +83,7 @@ public class KnowledgeGroupController extends BaseController {
      * @return 知识组详情
      */
     @PreAuthorize("@ss.hasPermi('kmp:knowledgeGroup:query')")
+    @Log(title = "知识组管理", businessType = BusinessType.DETAIL)
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable Long id)
     {
