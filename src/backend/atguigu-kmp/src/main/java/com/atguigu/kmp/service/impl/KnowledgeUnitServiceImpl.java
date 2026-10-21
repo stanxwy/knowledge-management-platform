@@ -2,7 +2,9 @@ package com.atguigu.kmp.service.impl;
 
 import com.atguigu.kmp.config.KmpConfig;
 import com.atguigu.kmp.constant.KnowledgeUnitConstants;
+import com.atguigu.kmp.dto.ExternalKnowledgeTaskStatus;
 import com.atguigu.kmp.entity.KnowledgeGroup;
+import com.atguigu.kmp.entity.KnowledgeImportTask;
 import com.atguigu.kmp.entity.KnowledgeUnit;
 import com.atguigu.kmp.mapper.KnowledgeUnitMapper;
 import com.atguigu.kmp.service.KnowledgeGroupService;
@@ -195,5 +197,28 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
                 .eq(KnowledgeUnit::getFileSha256, normalizedSha256)
                 .last("LIMIT 1")
                 .one();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Long createFromCompletedImport(KnowledgeImportTask task, ExternalKnowledgeTaskStatus externalStatus)
+    {
+        ExternalKnowledgeTaskStatus.Result result = externalStatus.getResult();
+
+        KnowledgeUnit knowledgeUnit = new KnowledgeUnit();
+        knowledgeUnit.setDocumentId(result.getDocumentId());
+        knowledgeUnit.setKnowledgeGroupId(task.getKnowledgeGroupId());
+        knowledgeUnit.setKnowledgeUnitName(result.getItemName());
+        knowledgeUnit.setOriginalFileName(task.getFileName());
+        knowledgeUnit.setFileSha256(result.getFileSha256());
+        knowledgeUnit.setOriginalFileDownloadUrl(result.getOriginalFileDownloadUrl());
+        knowledgeUnit.setChunkCount(result.getChunkCount());
+        knowledgeUnit.setTotalTextLength(result.getTotalTextLength());
+        knowledgeUnit.setCreateUserId(task.getCreateUserId());
+        knowledgeUnit.setCreateTime(LocalDateTime.now());
+        knowledgeUnit.setIsDeleted(0);
+
+        this.save(knowledgeUnit);
+        return knowledgeUnit.getId();
     }
 }

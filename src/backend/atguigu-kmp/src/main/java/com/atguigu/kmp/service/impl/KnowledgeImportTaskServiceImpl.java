@@ -1,10 +1,15 @@
 package com.atguigu.kmp.service.impl;
 
+import com.alibaba.fastjson2.JSON;
+import com.atguigu.kmp.config.KmpConfig;
 import com.atguigu.kmp.constant.KnowledgeImportConstants;
+import com.atguigu.kmp.dto.ExternalKnowledgeTaskStatus;
 import com.atguigu.kmp.entity.KnowledgeImportTask;
 import com.atguigu.kmp.mapper.KnowledgeImportTaskMapper;
 import com.atguigu.kmp.service.KnowledgeImportTaskService;
+import com.atguigu.kmp.service.KnowledgeUnitService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -14,14 +19,17 @@ import com.ruoyi.system.service.ISysUserService;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
 
 /**
  * <p>
@@ -121,5 +129,144 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
             throw new ServiceException("当前状态不允许绑定外部任务");
         }
         return this.getById(id);
+    }
+
+    
+    @Autowired
+    private KmpConfig kmpConfig;
+
+    @Autowired
+    @Qualifier("knowledgeSystemRestClient")
+    private RestClient restClient;
+
+    @Autowired
+    private KnowledgeUnitService knowledgeUnitService;
+
+    /** {@inheritDoc} */
+    @Override
+    public void pollProcessingTasks()
+    {
+        List<KnowledgeImportTask> processingTaskList = this.lambdaQuery()
+                // 查询 处理中 状态的任务
+                .eq(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PROCESSING)
+                .isNotNull(KnowledgeImportTask::getExternalTaskId)
+                .orderByAsc(KnowledgeImportTask::getUpdateTime)
+                .orderByAsc(KnowledgeImportTask::getId)
+                .last("LIMIT " + kmpConfig.getKnowledgeImportBatchSize())
+                .list();
+        log.info("开始轮询知识导入任务");
+        for (KnowledgeImportTask processingTask : processingTaskList)
+        {
+            this.processingTask(processingTask);
+        }
+        log.info("完成轮询知识导入任务");
+    }
+
+    /**
+     * 根据查询文件上传状态更新任务状态，并创建知识单元。
+     * @param processingTask
+     */
+
+    @Transactional(rollbackFor = Exception.class) // @Transactional 不能用于private方法上，因此设置为protected
+    protected void processingTask(KnowledgeImportTask processingTask)
+    {
+        String externalTaskId = processingTask.getExternalTaskId();
+        ExternalKnowledgeTaskStatus externalStatus = null;
+
+        try
+        {
+            log.info("开始查询外部知识库任务状态，externalTaskId={}", externalTaskId);
+            // Java Client 只做一件事：按任务编号查询掌柜智库上传任务的执行状态。
+            externalStatus = restClient.get()
+                    .uri("/status/{taskId}", externalTaskId)
+                    .retrieve()
+                    .body(ExternalKnowledgeTaskStatus.class);
+
+            // 将外部状态映射为平台状态。
+            Integer targetStatus = switch (externalStatus.getStatus())
+            {
+                case "processing" -> KnowledgeImportConstants.TASK_STATUS_PROCESSING;
+                case "completed" -> KnowledgeImportConstants.TASK_STATUS_SUCCESS;
+                case "failed" -> KnowledgeImportConstants.TASK_STATUS_FAILED;
+                // 未知状态按处理中兜底。
+                default -> KnowledgeImportConstants.TASK_STATUS_PROCESSING;
+            };
+
+            LocalDateTime now = LocalDateTime.now();
+
+            // 判断外部任务是否已完成
+            if (KnowledgeImportConstants.TASK_STATUS_SUCCESS.equals(targetStatus))
+            {
+
+                // 创建知识单元
+                Long knowledgeUnitId = knowledgeUnitService.createFromCompletedImport(processingTask, externalStatus);
+
+                // 修改任务状态为成功。
+                LambdaUpdateWrapper<KnowledgeImportTask> taskUpdate = new LambdaUpdateWrapper<KnowledgeImportTask>()
+                        .eq(KnowledgeImportTask::getId, processingTask.getId())
+                        .eq(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PROCESSING)
+                        .isNull(KnowledgeImportTask::getKnowledgeUnitId)
+                        .set(KnowledgeImportTask::getKnowledgeUnitId, knowledgeUnitId)
+                        .set(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_SUCCESS)
+                        .set(KnowledgeImportTask::getTaskInfo, JSON.toJSONString(externalStatus))
+                        .set(KnowledgeImportTask::getFailureReason, null)
+                        .set(KnowledgeImportTask::getFinishTime, now)
+                        .set(KnowledgeImportTask::getUpdateTime, now)
+                        .set(KnowledgeImportTask::getDurationMs, Duration.between(processingTask.getCreateTime(), now).toMillis());
+
+                this.update(taskUpdate);
+
+            }
+            else
+            {
+                // 修改任务状态
+                LambdaUpdateWrapper<KnowledgeImportTask> updateWrapper = new LambdaUpdateWrapper<KnowledgeImportTask>()
+                        .eq(KnowledgeImportTask::getId, processingTask.getId())
+                        .eq(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PROCESSING)
+                        .set(KnowledgeImportTask::getTaskStatus, targetStatus)
+                        .set(KnowledgeImportTask::getTaskInfo, JSON.toJSONString(externalStatus))
+                        .set(KnowledgeImportTask::getFailureReason, null)
+                        .set(KnowledgeImportTask::getUpdateTime, now);
+
+                // 判断是否是失败状态（最终状态）
+                if (KnowledgeImportConstants.TASK_STATUS_FAILED.equals(targetStatus))
+                {
+                    updateWrapper
+                            .set(KnowledgeImportTask::getFinishTime, now) //任务结束时间
+                            .set(KnowledgeImportTask::getDurationMs, Duration.between(processingTask.getCreateTime(), now).toMillis()); //耗时
+                }
+
+                // 执行更新
+                this.update(updateWrapper);
+            }
+        }
+        catch (Exception e)
+        {
+            log.error("处理知识导入任务异常，externalTaskId={}", externalTaskId, e);
+            this.markImportTaskFailed(processingTask, externalStatus, "处理知识导入任务异常");
+        }
+    }
+
+    /**
+     * 出现异常时修改任务状态为失败
+     * @param task
+     * @param externalStatus
+     * @param failureReason
+     */
+    private void markImportTaskFailed(KnowledgeImportTask task, ExternalKnowledgeTaskStatus externalStatus, String failureReason)
+    {
+        LocalDateTime now = LocalDateTime.now();
+        LambdaUpdateWrapper<KnowledgeImportTask> updateWrapper =
+                new LambdaUpdateWrapper<KnowledgeImportTask>()
+                        .eq(KnowledgeImportTask::getId, task.getId())
+                        .eq(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PROCESSING)
+                        .isNull(KnowledgeImportTask::getKnowledgeUnitId)
+                        .set(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_FAILED)
+                        .set(KnowledgeImportTask::getTaskInfo, JSON.toJSONString(externalStatus))
+                        .set(KnowledgeImportTask::getFailureReason, failureReason)
+                        .set(KnowledgeImportTask::getFinishTime, now)
+                        .set(KnowledgeImportTask::getDurationMs, Duration.between(task.getCreateTime(), now).toMillis())
+                        .set(KnowledgeImportTask::getUpdateTime, now);
+        this.update(updateWrapper);
     }
 }

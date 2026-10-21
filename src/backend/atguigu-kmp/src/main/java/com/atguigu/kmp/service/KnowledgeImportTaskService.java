@@ -40,4 +40,9 @@ public interface KnowledgeImportTaskService extends IService<KnowledgeImportTask
      * @return 绑定后的任务
      */
     KnowledgeImportTask bindExternalTask(Long id, String externalTaskId, Long userId);
+
+    /**
+     * 扫描处理中任务并同步外部状态。
+     */
+    void pollProcessingTasks();
 }

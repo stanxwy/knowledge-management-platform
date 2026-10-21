@@ -1,5 +1,7 @@
 package com.atguigu.kmp.service;
 
+import com.atguigu.kmp.dto.ExternalKnowledgeTaskStatus;
+import com.atguigu.kmp.entity.KnowledgeImportTask;
 import com.atguigu.kmp.entity.KnowledgeUnit;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -55,4 +57,13 @@ public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
      * @return 只含 ID 和名称的知识单元，不重复时为 null
      */
     KnowledgeUnit findByFileSha256(String fileSha256);
+
+    /**
+     * 创建知识单元。
+     *
+     * @param task 轮询时的导入任务
+     * @param externalStatus 外部完成态
+     * @return 知识单元 ID
+     */
+    Long createFromCompletedImport(KnowledgeImportTask task, ExternalKnowledgeTaskStatus externalStatus);
 }
