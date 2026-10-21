@@ -3,6 +3,7 @@ package com.atguigu.kmp.service.impl;
 import com.atguigu.kmp.config.KmpConfig;
 import com.atguigu.kmp.constant.KnowledgeUnitConstants;
 import com.atguigu.kmp.dto.ExternalKnowledgeTaskStatus;
+import com.atguigu.kmp.dto.KnowledgeChunkPageResponse;
 import com.atguigu.kmp.entity.KnowledgeGroup;
 import com.atguigu.kmp.entity.KnowledgeImportTask;
 import com.atguigu.kmp.entity.KnowledgeUnit;
@@ -10,6 +11,7 @@ import com.atguigu.kmp.mapper.KnowledgeUnitMapper;
 import com.atguigu.kmp.service.KnowledgeGroupService;
 import com.atguigu.kmp.service.KnowledgeUnitService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -26,8 +28,10 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
 
 /**
  * <p>
@@ -220,5 +224,48 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
 
         this.save(knowledgeUnit);
         return knowledgeUnit.getId();
+    }
+
+
+
+    @Autowired
+    @Qualifier("knowledgeSystemRestClient")
+    private RestClient restClient;
+
+    /** {@inheritDoc} */
+    @Override
+    public KnowledgeChunkPageResponse pageChunks(Long id, long pageNum, long pageSize, Long userId)
+    {
+        KnowledgeUnit knowledgeUnit = this.getById(id);
+        String documentId = knowledgeUnit.getDocumentId();
+        log.info("开始查询知识单元切片，knowledgeUnitId={}，documentId={}", id, documentId);
+        KnowledgeChunkPageResponse result = restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/knowledge-units/{documentId}/chunks")
+                        .queryParam("page_num", pageNum)
+                        .queryParam("page_size", pageSize)
+                        .build(documentId))
+                .retrieve()
+                .body(KnowledgeChunkPageResponse.class);
+
+        // 同步统计数据
+        this.updateStatistics(id, result.getChunkCount(), result.getTotalTextLength(), userId);
+
+        return result;
+    }
+
+    /** 刷新本地统计。 */
+    private void updateStatistics(Long knowledgeUnitId, Long chunkCount, Long totalTextLength, Long userId)
+    {
+
+        LambdaUpdateWrapper<KnowledgeUnit> wrapper = new LambdaUpdateWrapper<KnowledgeUnit>()
+                .eq(KnowledgeUnit::getId, knowledgeUnitId)
+                .set(KnowledgeUnit::getChunkCount, chunkCount)
+                .set(KnowledgeUnit::getTotalTextLength, totalTextLength)
+                .set(KnowledgeUnit::getUpdateUserId, userId)
+                .set(KnowledgeUnit::getUpdateTime, LocalDateTime.now());
+
+        // 执行更新
+        update(wrapper);
     }
 }

@@ -9,8 +9,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.atguigu.kmp.dto.KnowledgeChunkPageResponse;
 import com.atguigu.kmp.entity.KnowledgeUnit;
 import com.atguigu.kmp.service.KnowledgeUnitService;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -114,4 +116,26 @@ public class KnowledgeUnitController extends BaseController {
         knowledgeUnitService.removeKnowledgeUnit(id);
         return AjaxResult.success("删除知识单元成功");
     }
+
+
+
+    // Knowledge Chunk
+    /**
+     * 分页查询外部切片。
+     *
+     * @param id 知识单元 ID
+     * @param pageNum 页码
+     * @param pageSize 每页数量
+     * @return 切片和权威统计
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeUnit:query')")
+    @GetMapping("/{id}/chunks")
+    public AjaxResult listChunks(@PathVariable Long id,
+                                @RequestParam(defaultValue = "1") Long pageNum,
+                                @RequestParam(defaultValue = "10") Long pageSize)
+    {
+        KnowledgeChunkPageResponse result = knowledgeUnitService.pageChunks(id, pageNum, pageSize, this.getUserId());
+        return AjaxResult.success(result);
+    }
+
 }

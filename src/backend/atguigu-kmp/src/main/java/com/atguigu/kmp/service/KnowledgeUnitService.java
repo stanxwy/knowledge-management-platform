@@ -1,6 +1,7 @@
 package com.atguigu.kmp.service;
 
 import com.atguigu.kmp.dto.ExternalKnowledgeTaskStatus;
+import com.atguigu.kmp.dto.KnowledgeChunkPageResponse;
 import com.atguigu.kmp.entity.KnowledgeImportTask;
 import com.atguigu.kmp.entity.KnowledgeUnit;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -66,4 +67,15 @@ public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
      * @return 知识单元 ID
      */
     Long createFromCompletedImport(KnowledgeImportTask task, ExternalKnowledgeTaskStatus externalStatus);
+
+    /**
+     * 分页查询外部切片并修复本地统计快照。
+     *
+     * @param id 知识单元 ID
+     * @param pageNum 页码
+     * @param pageSize 每页数量
+     * @param userId 当前用户 ID
+     * @return 切片分页数据
+     */
+    KnowledgeChunkPageResponse pageChunks(Long id, long pageNum, long pageSize, Long userId);
 }
