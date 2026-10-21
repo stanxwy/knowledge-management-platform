@@ -6,12 +6,14 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.atguigu.kmp.dto.KnowledgeChunk;
 import com.atguigu.kmp.dto.KnowledgeChunkPageResponse;
 import com.atguigu.kmp.entity.KnowledgeUnit;
 import com.atguigu.kmp.service.KnowledgeUnitService;
@@ -136,6 +138,21 @@ public class KnowledgeUnitController extends BaseController {
     {
         KnowledgeChunkPageResponse result = knowledgeUnitService.pageChunks(id, pageNum, pageSize, this.getUserId());
         return AjaxResult.success(result);
+    }
+
+    /**
+     * 新增单个外部切片。
+     *
+     * @param id 知识单元 ID
+     * @param chunk 切片内容
+     * @return 新切片及权威统计
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeUnit:add')")
+    @Log(title = "知识单元切片", businessType = BusinessType.INSERT)
+    @PostMapping("/{id}/chunks")
+    public AjaxResult addChunk(@PathVariable Long id, @RequestBody KnowledgeChunk chunk)
+    {
+        return AjaxResult.success("新增切片成功", knowledgeUnitService.saveChunk(id, null, chunk, this.getUserId()));
     }
 
 }

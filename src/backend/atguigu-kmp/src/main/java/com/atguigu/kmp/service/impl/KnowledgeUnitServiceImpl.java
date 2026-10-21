@@ -3,6 +3,7 @@ package com.atguigu.kmp.service.impl;
 import com.atguigu.kmp.config.KmpConfig;
 import com.atguigu.kmp.constant.KnowledgeUnitConstants;
 import com.atguigu.kmp.dto.ExternalKnowledgeTaskStatus;
+import com.atguigu.kmp.dto.KnowledgeChunk;
 import com.atguigu.kmp.dto.KnowledgeChunkPageResponse;
 import com.atguigu.kmp.entity.KnowledgeGroup;
 import com.atguigu.kmp.entity.KnowledgeImportTask;
@@ -24,11 +25,13 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
@@ -267,5 +270,50 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
 
         // 执行更新
         update(wrapper);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public KnowledgeChunk saveChunk(Long id, String chunkId, KnowledgeChunk chunk, Long userId)
+    {
+        KnowledgeUnit knowledgeUnit = this.getById(id);
+        String documentId = knowledgeUnit.getDocumentId();
+        log.info("开始保存知识单元切片，knowledgeUnitId={}，documentId={}，chunkId={}", id, documentId, chunkId);
+
+        KnowledgeChunk result;
+
+        if (chunkId == null){
+
+            result = restClient.post()
+                    .uri("/knowledge-units/{documentId}/chunks", documentId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(buildChunkRequest(chunk)) // 设置提交的字段
+                    .retrieve()
+                    .body(KnowledgeChunk.class);
+        }else{
+
+            result = restClient.put()
+                    .uri("/knowledge-units/{documentId}/chunks/{chunkId}", documentId, chunkId)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(buildChunkRequest(chunk)) // 设置提交的字段
+                    .retrieve()
+                    .body(KnowledgeChunk.class);
+        }
+
+        // 同步统计数据
+        this.updateStatistics(id, result.getChunkCount(), result.getTotalTextLength(), userId);
+
+        return result;
+    }
+
+    /** 构造外部服务要求的JSON */
+    private Map<String, Object> buildChunkRequest(KnowledgeChunk chunk)
+    {
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("chunk_order", chunk.getChunkOrder());
+        request.put("title", chunk.getTitle());
+        request.put("parent_title", chunk.getParentTitle());
+        request.put("content", chunk.getContent());
+        return request;
     }
 }

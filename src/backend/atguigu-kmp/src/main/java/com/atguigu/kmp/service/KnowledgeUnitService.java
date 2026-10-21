@@ -1,6 +1,7 @@
 package com.atguigu.kmp.service;
 
 import com.atguigu.kmp.dto.ExternalKnowledgeTaskStatus;
+import com.atguigu.kmp.dto.KnowledgeChunk;
 import com.atguigu.kmp.dto.KnowledgeChunkPageResponse;
 import com.atguigu.kmp.entity.KnowledgeImportTask;
 import com.atguigu.kmp.entity.KnowledgeUnit;
@@ -78,4 +79,15 @@ public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
      * @return 切片分页数据
      */
     KnowledgeChunkPageResponse pageChunks(Long id, long pageNum, long pageSize, Long userId);
+    
+    /**
+     * 新增或完整替换单个外部切片的顺序和内容。
+     *
+     * @param id 知识单元 ID
+     * @param chunkId 切片 ID，新增时为 null
+     * @param chunk 切片请求
+     * @param userId 当前用户 ID
+     * @return 外部服务权威结果
+     */
+    KnowledgeChunk saveChunk(Long id, String chunkId, KnowledgeChunk chunk, Long userId);
 }
