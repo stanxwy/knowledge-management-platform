@@ -15,6 +15,13 @@ services:
     volumes:
       - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/mysql:/var/lib/mysql
       - ./mysql/initdb:/docker-entrypoint-initdb.d
+    healthcheck:
+      # 用 TCP（-h 127.0.0.1）探测，避免初始化阶段的临时实例走 socket 误报健康
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   redis:
     image: redis:7.4.11
@@ -25,6 +32,13 @@ services:
     command: redis-server --requirepass 123123 --appendonly yes  # 开启AOF持久化
     volumes:
       - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/redis:/data
+    healthcheck:
+      # 认证成功时返回 PONG；密码错误或未就绪时返回 AUTH failed / 连接失败
+      test: ["CMD-SHELL", "redis-cli -a 123123 --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
       
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.6
@@ -160,8 +174,16 @@ services:
       - "7000:7000"
     volumes:
       - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/milvus:/app/tls
+    healthcheck:
+      # attu 没有专用健康端点，用 node 探测首页是否返回 200（镜像内无 curl）
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://127.0.0.1:7000/',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
     depends_on:
-      - standalone
+      standalone:
+        condition: service_healthy
       
       
   minio:
@@ -177,6 +199,12 @@ services:
     volumes:
       - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/minio_knowledge:/data
     command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "-o", "/dev/null", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     
   mongo:
     image: mongo
@@ -186,6 +214,13 @@ services:
       - "27017:27017"
     volumes:
       - ${DOCKER_VOLUME_DIRECTORY:-.}/volumes/mongo:/data/db
+    healthcheck:
+      # ping 命令返回 ok=1 视为就绪，否则以退出码 2 标记不健康
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
 networks:
   default:
