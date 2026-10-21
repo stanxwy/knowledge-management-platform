@@ -1,6 +1,8 @@
 package com.atguigu.kmp.service;
 
 import com.atguigu.kmp.entity.KnowledgeImportTask;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
 
 /**
@@ -12,5 +14,12 @@ import com.baomidou.mybatisplus.spring.service.IService;
  * @since 2026-10-20
  */
 public interface KnowledgeImportTaskService extends IService<KnowledgeImportTask> {
-
+    /**
+     * 分页查询未删除的导入任务并补充创建人名称。
+     *
+     * @param page MyBatis-Plus 分页参数
+     * @return 导入任务分页数据
+     */
+    IPage<KnowledgeImportTask> pageImportTasks(Page<KnowledgeImportTask> page);
+    
 }
