@@ -47,4 +47,12 @@ public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
      * @return 是否删除成功
      */
     boolean removeKnowledgeUnit(Long id);
+
+    /**
+     * 查询文件摘要对应的已有知识单元。
+     *
+     * @param fileSha256 文件摘要
+     * @return 只含 ID 和名称的知识单元，不重复时为 null
+     */
+    KnowledgeUnit findByFileSha256(String fileSha256);
 }

@@ -1,6 +1,7 @@
 package com.atguigu.kmp.service.impl;
 
 import com.atguigu.kmp.config.KmpConfig;
+import com.atguigu.kmp.constant.KnowledgeUnitConstants;
 import com.atguigu.kmp.entity.KnowledgeGroup;
 import com.atguigu.kmp.entity.KnowledgeUnit;
 import com.atguigu.kmp.mapper.KnowledgeUnitMapper;
@@ -11,6 +12,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.service.ISysUserService;
 
@@ -176,5 +178,22 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
 
         // TODO 删除知识单元下的全部切片信息
         return this.removeById(id);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public KnowledgeUnit findByFileSha256(String fileSha256)
+    {
+        // 自动将大写/带空格的输入规范化后再校验
+        String normalizedSha256 = fileSha256 == null ? null : fileSha256.trim().toLowerCase();
+        if (normalizedSha256 == null || !KnowledgeUnitConstants.SHA256_PATTERN.matcher(normalizedSha256).matches())
+        {
+            throw new ServiceException("文件 SHA-256 格式不正确");
+        }
+        return this.lambdaQuery()
+                .select(KnowledgeUnit::getId, KnowledgeUnit::getKnowledgeUnitName)
+                .eq(KnowledgeUnit::getFileSha256, normalizedSha256)
+                .last("LIMIT 1")
+                .one();
     }
 }

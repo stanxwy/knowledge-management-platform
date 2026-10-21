@@ -69,4 +69,32 @@ public class KnowledgeImportTaskController extends BaseController {
         return response;
     }
 
+    @Autowired
+    private KnowledgeUnitService knowledgeUnitService;
+
+    /**
+     * 在初始化平台任务前检查文件摘要是否已建档。
+     *
+     * @param fileSha256 64位小写 SHA-256
+     * @return 重复标志及已有知识单元摘要信息
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeImport:import')")
+    @GetMapping("/duplicate-check")
+    public AjaxResult duplicateCheck(@RequestParam String fileSha256)
+    {
+        // sha256相当于文件的指纹，比较指纹相同则说明 知识单元 重复
+        KnowledgeUnit duplicateUnit = knowledgeUnitService.findByFileSha256(fileSha256);
+        Map<String, Object> result = new HashMap<>();
+
+        // != null 说明 知识单元 重复
+        result.put("duplicate", duplicateUnit != null);
+        if (duplicateUnit != null)
+        {
+            // 知识单元 重复，则返回 知识单元 ID 和 知识单元名称
+            result.put("knowledgeUnitId", duplicateUnit.getId());
+            result.put("knowledgeUnitName", duplicateUnit.getKnowledgeUnitName());
+        }
+        return AjaxResult.success(result);
+    }
+
 }
