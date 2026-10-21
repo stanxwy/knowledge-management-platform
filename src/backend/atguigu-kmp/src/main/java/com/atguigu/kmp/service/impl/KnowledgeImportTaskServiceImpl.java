@@ -269,4 +269,27 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
                         .set(KnowledgeImportTask::getUpdateTime, now);
         this.update(updateWrapper);
     }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeImportTask(Long id, Long userId)
+    {
+        log.info("开始移除知识导入任务，userId={}，taskId={}", userId, id);
+        KnowledgeImportTask task = getById(id);
+
+        boolean pendingAndUnbound = KnowledgeImportConstants.TASK_STATUS_PENDING.equals(task.getTaskStatus())
+                && task.getExternalTaskId() == null;
+        boolean failed = KnowledgeImportConstants.TASK_STATUS_FAILED.equals(task.getTaskStatus());
+        if (!pendingAndUnbound && !failed)
+        {
+            throw new ServiceException("当前状态不允许移除");
+        }
+
+        LambdaQueryWrapper<KnowledgeImportTask> updateWrapper = new LambdaQueryWrapper<KnowledgeImportTask>()
+                .eq(KnowledgeImportTask::getId, id)
+                .eq(KnowledgeImportTask::getTaskStatus, task.getTaskStatus());
+
+        return this.remove(updateWrapper);
+    }
 }

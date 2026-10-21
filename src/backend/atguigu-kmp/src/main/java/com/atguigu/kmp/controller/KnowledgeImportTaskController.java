@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -139,4 +140,18 @@ public class KnowledgeImportTaskController extends BaseController {
         return AjaxResult.success("绑定外部导入任务成功", boundTask);
     }
 
+    /**
+     * 逻辑移除未绑定待上传任务或导入失败任务。
+     *
+     * @param id 平台任务 ID
+     * @return 移除结果
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeImport:remove')")
+    @Log(title = "知识导入", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{id}")
+    public AjaxResult remove(@PathVariable Long id)
+    {
+        knowledgeImportTaskService.removeImportTask(id, this.getUserId());
+        return AjaxResult.success("移除知识导入任务成功");
+    }
 }

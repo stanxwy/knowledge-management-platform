@@ -45,4 +45,13 @@ public interface KnowledgeImportTaskService extends IService<KnowledgeImportTask
      * 扫描处理中任务并同步外部状态。
      */
     void pollProcessingTasks();
+
+    /**
+     * 逻辑移除未绑定的待上传任务或导入失败任务。
+     *
+     * @param id 平台任务 ID
+     * @param userId 当前用户 ID
+     * @return 是否移除成功
+     */
+    boolean removeImportTask(Long id, Long userId);
 }
