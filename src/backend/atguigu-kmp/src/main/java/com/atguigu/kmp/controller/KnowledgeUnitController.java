@@ -155,4 +155,34 @@ public class KnowledgeUnitController extends BaseController {
         return AjaxResult.success("新增切片成功", knowledgeUnitService.saveChunk(id, null, chunk, this.getUserId()));
     }
 
+    /**
+     * 完整替换单个外部切片的顺序和内容。
+     *
+     * @param id 知识单元 ID
+     * @param chunkId 切片字符串 ID
+     * @param chunk 切片内容
+     * @return 修改后切片及权威统计
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeUnit:edit')")
+    @Log(title = "知识单元切片", businessType = BusinessType.UPDATE)
+    @PutMapping("/{id}/chunks/{chunkId}")
+    public AjaxResult editChunk(@PathVariable Long id, @PathVariable String chunkId, @RequestBody KnowledgeChunk chunk)
+    {
+        return AjaxResult.success("修改切片成功", knowledgeUnitService.saveChunk(id, chunkId, chunk, this.getUserId()));
+    }
+
+    /**
+     * 删除单个外部切片。
+     *
+     * @param id 知识单元 ID
+     * @param chunkId 切片字符串 ID
+     * @return 删除后权威统计
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeUnit:remove')")
+    @Log(title = "知识单元切片", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{id}/chunks/{chunkId}")
+    public AjaxResult removeChunk(@PathVariable Long id, @PathVariable String chunkId)
+    {
+        return AjaxResult.success("删除切片成功", knowledgeUnitService.removeChunk(id, chunkId, this.getUserId()));
+    }
 }

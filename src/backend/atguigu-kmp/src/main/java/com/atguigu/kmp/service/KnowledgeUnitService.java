@@ -90,4 +90,14 @@ public interface KnowledgeUnitService extends IService<KnowledgeUnit> {
      * @return 外部服务权威结果
      */
     KnowledgeChunk saveChunk(Long id, String chunkId, KnowledgeChunk chunk, Long userId);
+
+    /**
+     * 删除单个外部切片。
+     *
+     * @param id 知识单元 ID
+     * @param chunkId 切片 ID
+     * @param userId 当前用户 ID
+     * @return 删除后权威统计
+     */
+    KnowledgeChunk removeChunk(Long id, String chunkId, Long userId);
 }

@@ -316,4 +316,26 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
         request.put("content", chunk.getContent());
         return request;
     }
+
+    /** {@inheritDoc} */
+    @Override
+    public KnowledgeChunk removeChunk(Long id, String chunkId, Long userId)
+    {
+        KnowledgeUnit knowledgeUnit = this.getById(id);
+        String documentId = knowledgeUnit.getDocumentId();
+
+        log.info("开始删除知识单元切片，userId={}，knowledgeUnitId={}，documentId={}，chunkId={}", userId, id, documentId, chunkId);
+
+        KnowledgeChunk result =  restClient.delete()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/knowledge-units/{documentId}/chunks/{chunkId}")
+                        .build(documentId, chunkId))
+                .retrieve()
+                .body(KnowledgeChunk.class);
+
+        // 同步统计数据
+        this.updateStatistics(id, result.getChunkCount(), result.getTotalTextLength(), userId);
+
+        return result;
+    }
 }
