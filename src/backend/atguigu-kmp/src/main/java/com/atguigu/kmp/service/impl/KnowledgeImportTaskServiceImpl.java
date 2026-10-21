@@ -1,5 +1,6 @@
 package com.atguigu.kmp.service.impl;
 
+import com.atguigu.kmp.constant.KnowledgeImportConstants;
 import com.atguigu.kmp.entity.KnowledgeImportTask;
 import com.atguigu.kmp.mapper.KnowledgeImportTaskMapper;
 import com.atguigu.kmp.service.KnowledgeImportTaskService;
@@ -12,12 +13,14 @@ import com.ruoyi.system.service.ISysUserService;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * <p>
@@ -67,4 +70,31 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
         }
     }
     
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long initImportTask(KnowledgeImportTask task, Long userId)
+    {
+        log.info("开始初始化知识导入任务");
+
+        // 初始化接口只接受文件名和知识组，其余字段全部由平台重置，防止客户端越权赋值。
+        // 这样做是在划安全边界：调用方可以说明“文件叫什么、放进哪个组”，但不能伪造任务 ID、处理状态、创建人和完成时间。
+        LocalDateTime now = LocalDateTime.now();
+        task.setId(null);
+        task.setKnowledgeUnitId(null);
+        task.setExternalTaskId(null);
+        task.setTaskStatus(KnowledgeImportConstants.TASK_STATUS_PENDING);
+        task.setTaskInfo(null);
+        task.setFailureReason(null);
+        task.setFinishTime(null);
+        task.setDurationMs(null);
+        task.setCreateUserId(userId);
+        task.setCreateTime(now);
+        task.setUpdateUserId(null);
+        task.setUpdateTime(null);
+        task.setIsDeleted(0);
+        task.setCreateUserName(null);
+        save(task);
+        return task.getId();
+    }
 }

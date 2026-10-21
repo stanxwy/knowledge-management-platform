@@ -22,4 +22,12 @@ public interface KnowledgeImportTaskService extends IService<KnowledgeImportTask
      */
     IPage<KnowledgeImportTask> pageImportTasks(Page<KnowledgeImportTask> page);
     
+    /**
+     * 在文件对外上传前初始化平台任务。
+     *
+     * @param task 文件名和知识组信息
+     * @param userId 当前用户 ID
+     * @return 平台任务 ID
+     */
+    Long initImportTask(KnowledgeImportTask task, Long userId);
 }
