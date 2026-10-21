@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.system.service.ISysUserService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -96,5 +97,29 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
         task.setCreateUserName(null);
         save(task);
         return task.getId();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public KnowledgeImportTask bindExternalTask(Long id, String externalTaskId, Long userId)
+    {
+        log.info("开始绑定外部知识导入任务，taskId={}，externalTaskId={}", id, externalTaskId);
+
+        LocalDateTime now = LocalDateTime.now();
+        boolean updated = lambdaUpdate()
+                .eq(KnowledgeImportTask::getId, id)
+                .eq(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PENDING)
+                .isNull(KnowledgeImportTask::getExternalTaskId)
+                .set(KnowledgeImportTask::getExternalTaskId, externalTaskId)
+                .set(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PROCESSING)
+                .set(KnowledgeImportTask::getUpdateUserId, userId)
+                .set(KnowledgeImportTask::getUpdateTime, now)
+                .update();
+        if (!updated)
+        {
+            throw new ServiceException("当前状态不允许绑定外部任务");
+        }
+        return this.getById(id);
     }
 }
