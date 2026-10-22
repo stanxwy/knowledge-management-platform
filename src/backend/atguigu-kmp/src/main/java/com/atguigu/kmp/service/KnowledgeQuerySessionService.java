@@ -1,6 +1,8 @@
 package com.atguigu.kmp.service;
 
 import com.atguigu.kmp.entity.KnowledgeQuerySession;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.IService;
 
 /**
@@ -13,4 +15,13 @@ import com.baomidou.mybatisplus.spring.service.IService;
  */
 public interface KnowledgeQuerySessionService extends IService<KnowledgeQuerySession> {
 
+    /**
+     * 分页查询当前用户的未删除会话。
+     *
+     * @param page MyBatis-Plus 分页参数
+     * @param sessionTitle 会话标题查询条件
+     * @param userId 当前登录用户 ID
+     * @return 当前用户的会话分页数据
+     */
+    IPage<KnowledgeQuerySession> pageSessions(Page<KnowledgeQuerySession> page, String sessionTitle, Long userId);
 }
