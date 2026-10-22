@@ -1,20 +1,19 @@
 package com.atguigu.kmp.dto;
 
-import com.atguigu.kmp.entity.KnowledgeQuestionCluster;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
-
 import java.math.BigDecimal;
 import java.util.List;
+
+import com.atguigu.kmp.entity.KnowledgeQuestionCluster;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import lombok.Data;
 
 /**
  * 百炼文本重排 REST 请求与响应契约。
  */
 public final class KnowledgeQwenRerankerModels
 {
-    private KnowledgeQwenRerankerModels()
-    {
-    }
+    private KnowledgeQwenRerankerModels() { }
 
     @Data
     public static class Request
