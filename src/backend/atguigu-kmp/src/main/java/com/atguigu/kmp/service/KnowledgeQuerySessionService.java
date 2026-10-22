@@ -42,4 +42,12 @@ public interface KnowledgeQuerySessionService extends IService<KnowledgeQuerySes
      * @return 是否删除成功
      */
     boolean removeSession(Long id, Long userId);
+
+    /**
+     * 逻辑清理当前用户的全部会话。
+     *
+     * @param userId 当前登录用户 ID
+     * @return 是否清理到历史会话
+     */
+    boolean clearSessions(Long userId);
 }

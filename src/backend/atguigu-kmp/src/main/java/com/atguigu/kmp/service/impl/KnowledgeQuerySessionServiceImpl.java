@@ -86,4 +86,23 @@ public class KnowledgeQuerySessionServiceImpl extends ServiceImpl<KnowledgeQuery
                         .set(KnowledgeQuerySession::getUpdateTime, now);
         return update(wrapper);
     }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean clearSessions(Long userId)
+    {
+        log.info("开始清理知识查询会话，userId={}", userId);
+        LocalDateTime now = LocalDateTime.now();
+
+        // 只清理当前用户的有效索引，并同步维护审计字段。
+        LambdaUpdateWrapper<KnowledgeQuerySession> wrapper =
+                new LambdaUpdateWrapper<KnowledgeQuerySession>()
+                        .eq(KnowledgeQuerySession::getCreateUserId, userId)
+                        .eq(KnowledgeQuerySession::getIsDeleted, 0)
+                        .set(KnowledgeQuerySession::getIsDeleted, 1)
+                        .set(KnowledgeQuerySession::getUpdateUserId, userId)
+                        .set(KnowledgeQuerySession::getUpdateTime, now);
+        return update(wrapper);
+    }
 }

@@ -104,4 +104,18 @@ public class KnowledgeQuerySessionController extends BaseController {
         knowledgeQuerySessionService.removeSession(id, this.getUserId());
         return AjaxResult.success("删除会话成功");
     }
+
+    /**
+     * 清理当前用户的全部知识查询会话。
+     *
+     * @return 清理结果及实际删除数量
+     */
+    @PreAuthorize("@ss.hasPermi('kmp:knowledgeQuery:query')")
+    @Log(title = "知识查询会话", businessType = BusinessType.DELETE)
+    @DeleteMapping("/all")
+    public AjaxResult clearAll()
+    {
+        boolean removed = knowledgeQuerySessionService.clearSessions(this.getUserId());
+        return AjaxResult.success("清理历史会话成功", removed);
+    }
 }
