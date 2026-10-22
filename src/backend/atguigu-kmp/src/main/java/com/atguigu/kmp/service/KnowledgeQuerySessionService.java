@@ -24,4 +24,13 @@ public interface KnowledgeQuerySessionService extends IService<KnowledgeQuerySes
      * @return 当前用户的会话分页数据
      */
     IPage<KnowledgeQuerySession> pageSessions(Page<KnowledgeQuerySession> page, String sessionTitle, Long userId);
+
+    /**
+     * 创建当前用户的知识查询会话。
+     *
+     * @param session 待创建会话
+     * @param userId 当前登录用户 ID
+     * @return 数据库生成的会话 ID
+     */
+    Long createSession(KnowledgeQuerySession session, Long userId);
 }

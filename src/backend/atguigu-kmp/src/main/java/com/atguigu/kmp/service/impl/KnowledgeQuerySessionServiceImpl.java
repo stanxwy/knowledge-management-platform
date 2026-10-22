@@ -10,7 +10,10 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 
 import lombok.extern.slf4j.Slf4j;
 
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * <p>
@@ -39,5 +42,26 @@ public class KnowledgeQuerySessionServiceImpl extends ServiceImpl<KnowledgeQuery
                         .orderByDesc(KnowledgeQuerySession::getId);
         IPage<KnowledgeQuerySession> result = page(page, wrapper);
         return result;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long createSession(KnowledgeQuerySession session, Long userId)
+    {
+        String sessionTitle = session.getSessionTitle();
+        log.info("开始创建知识查询会话", userId, sessionTitle);
+
+        // 所有主键和审计字段均以登录上下文及服务端时间为准。
+        session.setId(null);
+        session.setSessionTitle(sessionTitle);
+        session.setCreateUserId(userId);
+        session.setCreateTime(LocalDateTime.now());
+        session.setUpdateUserId(null);
+        session.setUpdateTime(null);
+        session.setIsDeleted(0);
+        save(session);
+
+        return session.getId();
     }
 }
