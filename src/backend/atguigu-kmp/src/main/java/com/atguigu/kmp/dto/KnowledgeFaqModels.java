@@ -9,9 +9,7 @@ import lombok.Data;
  */
 public final class KnowledgeFaqModels
 {
-    private KnowledgeFaqModels()
-    {
-    }
+    private KnowledgeFaqModels() { }
 
     /** FAQ 推荐和联想项，不携带答案及权限字段。 */
     @Data
