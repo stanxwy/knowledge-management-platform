@@ -33,4 +33,13 @@ public interface KnowledgeQuerySessionService extends IService<KnowledgeQuerySes
      * @return 数据库生成的会话 ID
      */
     Long createSession(KnowledgeQuerySession session, Long userId);
+
+    /**
+     * 逻辑删除当前用户的指定会话。
+     *
+     * @param id 会话 ID
+     * @param userId 当前登录用户 ID
+     * @return 是否删除成功
+     */
+    boolean removeSession(Long id, Long userId);
 }

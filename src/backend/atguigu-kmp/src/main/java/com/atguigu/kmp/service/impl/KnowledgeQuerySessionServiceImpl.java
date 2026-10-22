@@ -4,6 +4,7 @@ import com.atguigu.kmp.entity.KnowledgeQuerySession;
 import com.atguigu.kmp.mapper.KnowledgeQuerySessionMapper;
 import com.atguigu.kmp.service.KnowledgeQuerySessionService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
@@ -63,5 +64,26 @@ public class KnowledgeQuerySessionServiceImpl extends ServiceImpl<KnowledgeQuery
         save(session);
 
         return session.getId();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeSession(Long id, Long userId)
+    {
+        log.info("开始删除知识查询会话，userId={}，sessionId={}", userId, id);
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // 如果想在逻辑删除时同时更新审计字段（更新用户、更新时间），可以使用以下代码显示做update操作
+        LambdaUpdateWrapper<KnowledgeQuerySession> wrapper =
+                new LambdaUpdateWrapper<KnowledgeQuerySession>()
+                        .eq(KnowledgeQuerySession::getId, id)
+                        .eq(KnowledgeQuerySession::getCreateUserId, userId)
+                        .eq(KnowledgeQuerySession::getIsDeleted, 0)
+                        .set(KnowledgeQuerySession::getIsDeleted, 1)
+                        .set(KnowledgeQuerySession::getUpdateUserId, userId)
+                        .set(KnowledgeQuerySession::getUpdateTime, now);
+        return update(wrapper);
     }
 }
