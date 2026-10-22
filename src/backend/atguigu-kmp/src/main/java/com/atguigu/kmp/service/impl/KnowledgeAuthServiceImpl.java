@@ -17,4 +17,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class KnowledgeAuthServiceImpl extends ServiceImpl<KnowledgeAuthMapper, KnowledgeAuth> implements KnowledgeAuthService {
 
+    @Override
+    public boolean hasKnowledgeGroupPermission(Long knowledgeGroupId, Long userId) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'hasKnowledgeGroupPermission'");
+    }
+
 }

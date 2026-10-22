@@ -13,4 +13,6 @@ import com.baomidou.mybatisplus.spring.service.IService;
  */
 public interface KnowledgeAuthService extends IService<KnowledgeAuth> {
 
+    boolean hasKnowledgeGroupPermission(Long knowledgeGroupId, Long userId);
+
 }

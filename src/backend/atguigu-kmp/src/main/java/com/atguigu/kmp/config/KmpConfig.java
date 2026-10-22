@@ -23,7 +23,6 @@ import org.springframework.web.client.RestClient;
 @Data 
 public class KmpConfig
 {
-    
 
     /** MinIO 公网访问端点，不包对象路径。 */
     @Value("${kmp.minio-public-endpoint}")
@@ -66,6 +65,63 @@ public class KmpConfig
                 .baseUrl(knowledgeSystemBaseUrl)
                 .build();
     }
+
+
+    @Value("${kmp.faq-search.base-url}")
+    private String faqSearchBaseUrl;
+
+    @Value("${kmp.faq-search.index-name}")
+    private String faqSearchIndexName;
+
+    @Value("${kmp.faq-search.connect-timeout}")
+    private Duration faqSearchConnectTimeout;
+
+    @Value("${kmp.faq-search.read-timeout}")
+    private Duration faqSearchReadTimeout;
+
+    /**
+     * RestClient客户端：调用知识库接口
+     *
+     * @return RestClient
+     */
+    @Bean("faqSearchRestClient")
+    public RestClient faqSearchRestClient()
+    {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(faqSearchConnectTimeout);
+        requestFactory.setReadTimeout(faqSearchReadTimeout);
+
+        return RestClient
+                .builder()
+                .requestFactory(requestFactory)
+                .baseUrl(faqSearchBaseUrl)
+                .build();
+    }
+
+
+    // @Value("${kmp.question-cluster.external-base-url}")
+    private String questionClusterExternalBaseUrl;
+
+    /**
+     * RestClient客户端：调用知识库接口
+     *
+     * @return RestClient
+     */
+    @Bean("questionClusterRestClient")
+    public RestClient questionClusterRestClient()
+    {
+        // TODO
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        // requestFactory.setConnectTimeout(null);
+        // requestFactory.setReadTimeout(null);
+
+        return RestClient
+                .builder()
+                .requestFactory(requestFactory)
+                .baseUrl(questionClusterExternalBaseUrl)
+                .build();
+    }
+
     
     /**
      * 注册 MySQL 分页插件；分页插件应保持为内部插件链的最后一项。

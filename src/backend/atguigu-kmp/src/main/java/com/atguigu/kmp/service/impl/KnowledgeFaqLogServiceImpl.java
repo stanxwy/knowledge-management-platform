@@ -4,6 +4,9 @@ import com.atguigu.kmp.entity.KnowledgeFaqLog;
 import com.atguigu.kmp.mapper.KnowledgeFaqLogMapper;
 import com.atguigu.kmp.service.KnowledgeFaqLogService;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+
+import java.time.LocalDateTime;
+
 import org.springframework.stereotype.Service;
 
 /**
@@ -16,5 +19,12 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class KnowledgeFaqLogServiceImpl extends ServiceImpl<KnowledgeFaqLogMapper, KnowledgeFaqLog> implements KnowledgeFaqLogService {
+
+    @Override
+    public void enqueueKnowledgeFaqLog(String requestId, Long userId, Long id, Long knowledgeUnitId,
+            LocalDateTime now) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'enqueueKnowledgeFaqLog'");
+    }
 
 }

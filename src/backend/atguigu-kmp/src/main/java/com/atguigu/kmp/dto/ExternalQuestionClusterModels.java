@@ -9,9 +9,7 @@ import lombok.Data;
  */
 public final class ExternalQuestionClusterModels
 {
-    private ExternalQuestionClusterModels()
-    {
-    }
+    private ExternalQuestionClusterModels() { }
 
     /** 外部服务统一响应。 */
     @Data
