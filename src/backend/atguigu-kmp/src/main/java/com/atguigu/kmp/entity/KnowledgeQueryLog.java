@@ -59,9 +59,8 @@ public class KnowledgeQueryLog implements Serializable {
     private Long outputTokenCount;
 
     /** 外部知识库匹配到的知识单元名称。 */
-    // @TableField(typeHandler = JacksonTypeHandler.class)
-    // private List<String> itemNames;
-    private String itemNames;
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<String> itemNames;
 
     /**
      * 查询终态：1-成功，2-失败
