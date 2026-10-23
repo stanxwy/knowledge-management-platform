@@ -26,6 +26,8 @@ import com.ruoyi.common.core.page.TableSupport;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.exception.ServiceException;
 
+import jakarta.validation.constraints.Positive;
+
 /**
  * <p>
  * 知识组表 前端控制器
@@ -85,7 +87,7 @@ public class KnowledgeGroupController extends BaseController {
     @PreAuthorize("@ss.hasPermi('kmp:knowledgeGroup:query')")
     @Log(title = "知识组管理", businessType = BusinessType.DETAIL)
     @GetMapping("/{id}")
-    public AjaxResult getInfo(@PathVariable Long id)
+    public AjaxResult getInfo(@PathVariable @Positive(message = "知识组 ID 不正确") Long id)
     {
         // 调用服务层方法，获取知识组详情
         KnowledgeGroup knowledgeGroup = knowledgeGroupService.getKnowledgeGroupDetail(id);
@@ -138,7 +140,7 @@ public class KnowledgeGroupController extends BaseController {
     @PreAuthorize("@ss.hasPermi('kmp:knowledgeGroup:remove')")
     @Log(title = "知识组管理", businessType = BusinessType.DELETE)
     @DeleteMapping("/{id}")
-    public AjaxResult remove(@PathVariable Long id)
+    public AjaxResult remove(@PathVariable @Positive(message = "知识组 ID 不正确") Long id)
     {
         knowledgeGroupService.removeKnowledgeGroup(id, this.getUserId());
         return AjaxResult.success("删除知识组成功");
