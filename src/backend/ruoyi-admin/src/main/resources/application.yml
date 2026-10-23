@@ -38,6 +38,7 @@ logging:
     com.atguigu.kmp: info
     # 只打印 kmp 模块 mapper 层的 SQL
     com.atguigu.kmp.mapper: debug
+    com.ruoyi.system.mapper: debug
     org.springframework: warn
 
 # 用户配置
@@ -107,7 +108,7 @@ token:
   # 令牌密钥
   secret: abcdefghijklmnopqrstuvwxyz
   # 令牌有效期（默认30分钟）
-  expireTime: 30
+  expireTime: 525600
 
 # MyBatis配置
 mybatis:
@@ -132,6 +133,8 @@ mybatis-plus:
 # PageHelper分页插件
 pagehelper:
   helperDialect: mysql
+  # 任何单参数 Mapper 方法，只要参数对象上有 pageNum 和 pageSize 两个 getter，PageHelper 
+  # 就会自动给它分页，连 startPage() 都不用调
   supportMethodsArguments: true
   params: count=countSql
 
