@@ -81,35 +81,41 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
     
     /** {@inheritDoc} */
     @Override
-    @Transactional(rollbackFor = Exception.class)
-    public Long initImportTask(KnowledgeImportTask task, Long userId)
+    public Long initImportTask(KnowledgeImportTask dto, Long userId)
     {
         log.info("开始初始化知识导入任务");
 
         // 初始化接口只接受文件名和知识组，其余字段全部由平台重置，防止客户端越权赋值。
         // 这样做是在划安全边界：调用方可以说明“文件叫什么、放进哪个组”，但不能伪造任务 ID、处理状态、创建人和完成时间。
         LocalDateTime now = LocalDateTime.now();
-        task.setId(null);
-        task.setKnowledgeUnitId(null);
-        task.setExternalTaskId(null);
-        task.setTaskStatus(KnowledgeImportConstants.TASK_STATUS_PENDING);
-        task.setTaskInfo(null);
-        task.setFailureReason(null);
-        task.setFinishTime(null);
-        task.setDurationMs(null);
-        task.setCreateUserId(userId);
-        task.setCreateTime(now);
-        task.setUpdateUserId(null);
-        task.setUpdateTime(null);
-        task.setIsDeleted(0);
-        task.setCreateUserName(null);
-        save(task);
-        return task.getId();
+        // task.setId(null);
+        // task.setKnowledgeUnitId(null);
+        // task.setExternalTaskId(null);
+        // task.setTaskStatus(KnowledgeImportConstants.TASK_STATUS_PENDING);
+        // task.setTaskInfo(null);
+        // task.setFailureReason(null);
+        // task.setFinishTime(null);
+        // task.setDurationMs(null);
+        // task.setCreateUserId(userId);
+        // task.setCreateTime(now);
+        // task.setUpdateUserId(null);
+        // task.setUpdateTime(null);
+        // task.setIsDeleted(0);
+        // task.setCreateUserName(null);
+
+        dto = new KnowledgeImportTask();
+        dto.setFileName(dto.getFileName());
+        dto.setKnowledgeGroupId(dto.getKnowledgeGroupId());
+        dto.setCreateUserId(userId);
+        dto.setCreateTime(now);
+        dto.setTaskStatus(KnowledgeImportConstants.TASK_STATUS_PENDING);
+        dto.setIsDeleted(0);
+        save(dto);
+        return dto.getId();
     }
 
     /** {@inheritDoc} */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public KnowledgeImportTask bindExternalTask(Long id, String externalTaskId, Long userId)
     {
         log.info("开始绑定外部知识导入任务，taskId={}，externalTaskId={}", id, externalTaskId);
@@ -272,7 +278,6 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
 
     /** {@inheritDoc} */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public boolean removeImportTask(Long id, Long userId)
     {
         log.info("开始移除知识导入任务，userId={}，taskId={}", userId, id);

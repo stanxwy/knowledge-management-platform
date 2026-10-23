@@ -221,6 +221,8 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
         {
             throw new ServiceException("文件 SHA-256 格式不正确");
         }
+        // baseMapper.selectOne(null);
+        // getOne(null);
         return this.lambdaQuery()
                 .select(KnowledgeUnit::getId, KnowledgeUnit::getKnowledgeUnitName)
                 .eq(KnowledgeUnit::getFileSha256, normalizedSha256)
