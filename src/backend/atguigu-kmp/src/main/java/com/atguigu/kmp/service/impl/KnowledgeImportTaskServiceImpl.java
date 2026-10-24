@@ -103,15 +103,17 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
         // task.setIsDeleted(0);
         // task.setCreateUserName(null);
 
-        dto = new KnowledgeImportTask();
-        dto.setFileName(dto.getFileName());
-        dto.setKnowledgeGroupId(dto.getKnowledgeGroupId());
-        dto.setCreateUserId(userId);
-        dto.setCreateTime(now);
-        dto.setTaskStatus(KnowledgeImportConstants.TASK_STATUS_PENDING);
-        dto.setIsDeleted(0);
-        save(dto);
-        return dto.getId();
+        KnowledgeImportTask task = new KnowledgeImportTask();
+
+        task.setFileName(dto.getFileName());
+        task.setKnowledgeGroupId(dto.getKnowledgeGroupId());
+        task.setTaskStatus(KnowledgeImportConstants.TASK_STATUS_PENDING);
+
+        task.setCreateUserId(userId);
+        task.setCreateTime(now);
+        task.setIsDeleted(0);
+        save(task);
+        return task.getId();
     }
 
     /** {@inheritDoc} */
@@ -125,8 +127,10 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
                 .eq(KnowledgeImportTask::getId, id)
                 .eq(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PENDING)
                 .isNull(KnowledgeImportTask::getExternalTaskId)
+                
                 .set(KnowledgeImportTask::getExternalTaskId, externalTaskId)
                 .set(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PROCESSING)
+
                 .set(KnowledgeImportTask::getUpdateUserId, userId)
                 .set(KnowledgeImportTask::getUpdateTime, now)
                 .update();
@@ -178,7 +182,6 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
     {
         String externalTaskId = processingTask.getExternalTaskId();
         ExternalKnowledgeTaskStatus externalStatus = null;
-
         try
         {
             log.info("开始查询外部知识库任务状态，externalTaskId={}", externalTaskId);
@@ -203,7 +206,6 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
             // 判断外部任务是否已完成
             if (KnowledgeImportConstants.TASK_STATUS_SUCCESS.equals(targetStatus))
             {
-
                 // 创建知识单元
                 Long knowledgeUnitId = knowledgeUnitService.createFromCompletedImport(processingTask, externalStatus);
 
@@ -219,9 +221,7 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
                         .set(KnowledgeImportTask::getFinishTime, now)
                         .set(KnowledgeImportTask::getUpdateTime, now)
                         .set(KnowledgeImportTask::getDurationMs, Duration.between(processingTask.getCreateTime(), now).toMillis());
-
                 this.update(taskUpdate);
-
             }
             else
             {
