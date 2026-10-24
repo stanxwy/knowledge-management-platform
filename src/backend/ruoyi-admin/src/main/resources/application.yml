@@ -181,7 +181,7 @@ kmp:
   knowledge-import:
     poll-interval-ms: 5000
     batch-size: 100
-    pending-expire-minutes: 30
+    expire-minutes: 30
 
   knowledge-system:
     # 外部切片服务地址由部署环境提供，留空时不影响列表和基础信息编辑

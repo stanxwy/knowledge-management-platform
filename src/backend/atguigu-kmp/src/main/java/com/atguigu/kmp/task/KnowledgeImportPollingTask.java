@@ -28,6 +28,8 @@ class KnowledgeImportPollingTask
     {
         log.info("开始执行知识导入后台轮询");
         knowledgeImportTaskService.pollProcessingTasks();
+
+        knowledgeImportTaskService.cleanInvalidTasks();
         log.info("完成执行知识导入后台轮询");
     }
 }

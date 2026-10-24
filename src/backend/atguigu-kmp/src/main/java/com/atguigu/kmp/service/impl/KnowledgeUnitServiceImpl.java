@@ -245,6 +245,7 @@ public class KnowledgeUnitServiceImpl extends ServiceImpl<KnowledgeUnitMapper, K
         knowledgeUnit.setOriginalFileDownloadUrl(result.getOriginalFileDownloadUrl());
         knowledgeUnit.setChunkCount(result.getChunkCount());
         knowledgeUnit.setTotalTextLength(result.getTotalTextLength());
+        
         knowledgeUnit.setCreateUserId(task.getCreateUserId());
         knowledgeUnit.setCreateTime(LocalDateTime.now());
         knowledgeUnit.setIsDeleted(0);

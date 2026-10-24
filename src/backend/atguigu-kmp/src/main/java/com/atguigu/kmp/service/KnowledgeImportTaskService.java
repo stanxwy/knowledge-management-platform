@@ -54,4 +54,9 @@ public interface KnowledgeImportTaskService extends IService<KnowledgeImportTask
      * @return 是否移除成功
      */
     boolean removeImportTask(Long id, Long userId);
+
+    /**
+     * 扫描处理中任务并同步外部状态。
+     */
+    boolean cleanInvalidTasks();
 }

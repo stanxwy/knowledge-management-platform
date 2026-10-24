@@ -297,4 +297,20 @@ public class KnowledgeImportTaskServiceImpl extends ServiceImpl<KnowledgeImportT
 
         return this.remove(updateWrapper);
     }
+
+    /** {@inheritDoc} */
+    @Override
+    public boolean cleanInvalidTasks()
+    {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expireTime = now.minusMinutes(kmpConfig.getKnowledgeImportExpireMinutes());
+        LambdaQueryWrapper<KnowledgeImportTask> queryWrapper = new LambdaQueryWrapper<KnowledgeImportTask>()
+                .and(wrapper -> wrapper
+                        .eq(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_PENDING)
+                        .isNull(KnowledgeImportTask::getExternalTaskId)
+                        .lt(KnowledgeImportTask::getCreateTime, expireTime))
+                .or()
+                .eq(KnowledgeImportTask::getTaskStatus, KnowledgeImportConstants.TASK_STATUS_FAILED);
+        return this.remove(queryWrapper);
+    }
 }
