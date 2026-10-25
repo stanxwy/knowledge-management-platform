@@ -10,4 +10,4 @@ cd ..\knowledge_base
 call run.bat
 
 cd ..\backend
-call run.bat
+call run.bat 8080 rebuild
