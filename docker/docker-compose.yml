@@ -158,8 +158,10 @@ services:
       - "19530:19530"
       - "9091:9091"
     depends_on:
-      - "etcd"
-      - "minio"
+      etcd:
+        condition: service_healthy
+      milvus-minio:
+        condition: service_healthy
       
   attu:
     container_name: knowledge-milvus-attu
@@ -207,7 +209,7 @@ services:
       start_period: 10s
     
   mongo:
-    image: mongo
+    image: mongo:8.2.6
     container_name: knowledge-mongo
     restart: unless-stopped
     ports:
@@ -222,6 +224,34 @@ services:
       retries: 10
       start_period: 30s
 
+# 健康汇总服务：不做事，只用来让 up -d 等待所有服务 healthy
+  health-gate:
+    image: alpine:3.20
+    container_name: kmp-health-gate
+    command: ["sh", "-c", "echo 'all services healthy' && tail -f /dev/null"]
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      kibana:
+        condition: service_healthy
+      etcd:
+        condition: service_healthy
+      milvus-minio:
+        condition: service_healthy
+      standalone:
+        condition: service_healthy
+      attu:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+        
 networks:
   default:
     name: kmp
