@@ -35,7 +35,7 @@ server:
 logging:
   level:
     com.ruoyi: info
-    com.atguigu.kmp: info
+    com.atguigu.kmp: debug
     # 只打印 kmp 模块 mapper 层的 SQL
     com.atguigu.kmp.mapper: debug
     com.ruoyi.system.mapper: debug

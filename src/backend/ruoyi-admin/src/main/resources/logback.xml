@@ -71,10 +71,28 @@
         </encoder>
     </appender>
 	
+	<!-- KMP 外部 HTTP 调用报文（RestClient 请求行/头/体、响应行/头/体） -->
+	<appender name="file_http" class="ch.qos.logback.core.rolling.RollingFileAppender">
+		<file>${log.path}/sys-http.log</file>
+		<rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+			<fileNamePattern>${log.path}/sys-http.%d{yyyy-MM-dd}.log</fileNamePattern>
+			<maxHistory>7</maxHistory>
+		</rollingPolicy>
+		<encoder>
+			<pattern>${log.pattern}</pattern>
+		</encoder>
+	</appender>
+
 	<!-- 系统模块日志级别控制  -->
 	<logger name="com.ruoyi" level="info" />
 	<!-- Spring日志级别控制  -->
 	<logger name="org.springframework" level="warn" />
+
+	<!-- KMP 外部 HTTP 调用日志：想关闭把 level 改成 info 即可 -->
+	<logger name="kmp.http" level="debug" additivity="false">
+		<appender-ref ref="console" />
+		<appender-ref ref="file_http" />
+	</logger>
 
 	<root level="info">
 		<appender-ref ref="console" />

@@ -62,6 +62,7 @@ public class KmpConfig
         return RestClient
                 .builder()
                 .requestFactory(requestFactory)
+                .requestInterceptor(new HttpLoggingInterceptor())
                 .baseUrl(knowledgeSystemBaseUrl)
                 .build();
     }
@@ -94,6 +95,7 @@ public class KmpConfig
         return RestClient
                 .builder()
                 .requestFactory(requestFactory)
+                .requestInterceptor(new HttpLoggingInterceptor())
                 .baseUrl(faqSearchBaseUrl)
                 .build();
     }
@@ -118,6 +120,7 @@ public class KmpConfig
         return RestClient
                 .builder()
                 .requestFactory(requestFactory)
+                .requestInterceptor(new HttpLoggingInterceptor())
                 .baseUrl(questionClusterExternalBaseUrl)
                 .build();
     }
