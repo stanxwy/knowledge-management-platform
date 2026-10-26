@@ -6,14 +6,18 @@ import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerIntercept
 
 import lombok.Data;
 
+import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.concurrent.ThreadPoolExecutor;
 
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.client.RestClient;
 
 
@@ -139,5 +143,41 @@ public class KmpConfig
         pagination.setMaxLimit(500L); // 超出直接拒绝，抛异常而非静默截断
         interceptor.addInnerInterceptor(pagination);
         return interceptor;
+    }
+
+
+    /**
+     * 百炼 REST 客户端统一使用五秒连接、二十秒读取超时。
+     *
+     * @return 独立 RestClient Builder
+     */
+    @Bean("qwenRestClientBuilder")
+    public RestClient.Builder qwenRestClientBuilder()
+    {
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5)).build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(20));
+        return RestClient.builder()
+                .requestFactory(requestFactory)
+                .requestInterceptor(new HttpLoggingInterceptor());
+    }
+
+    /**
+     * 手动检测任务单线程有界执行器。
+     *
+     * @return 检测任务执行器
+     */
+    @Bean("questionClusterCheckExecutor")
+    public ThreadPoolTaskExecutor questionClusterCheckExecutor()
+    {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix("question-cluster-check-");
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
+        executor.initialize();
+        return executor;
     }
 }
