@@ -154,8 +154,9 @@ public class KnowledgeQuestionClusterCheckTaskServiceImpl
     }
 
     /** 严格串行处理问题，单题失败只计数并保留待检测状态。 */
-    private TaskStatistics executeQuestions(KnowledgeQuestionClusterCheckTask task,
-            List<KnowledgeQueryLog> questions)
+    private TaskStatistics executeQuestions(
+        KnowledgeQuestionClusterCheckTask task,
+        List<KnowledgeQueryLog> questions)
     {
         TaskStatistics statistics = new TaskStatistics();
         Long operatorUserId = task.getCreateUserId() == null
@@ -184,7 +185,7 @@ public class KnowledgeQuestionClusterCheckTaskServiceImpl
             catch (RuntimeException exception)
             {
                 statistics.failed++;
-                log.warn("-------------------- [问题簇检测][单题失败] taskId={}，questionId={}，异常类型={}，原因={}；状态保持待检测，下个批次自动重试 --------------------",
+                log.warn("-------------------- [问题簇检测][单题失败] taskId={}, questionId={}，异常类型={}，原因={}；状态保持待检测，下个批次自动重试 --------------------",
                         task.getId(), question.getId(), exception.getClass().getSimpleName(),
                         safeMessage(exception, "单题处理失败"));
             }
