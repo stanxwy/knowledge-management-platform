@@ -1,5 +1,6 @@
 # atguigu/query_process/state.py
 
+from datetime import datetime
 from typing import TypedDict, List
 
 ANSWER_TYPE_NORMAL = 0
@@ -16,6 +17,12 @@ class QueryGraphState(TypedDict):
     task_id: str # 任务ID
     session_id: str  # 会话ID
     message_id: str  # 消息ID
+
+    # 查询日志上报相关（缺少时按默认值处理，不参与业务判断）
+    user_id: int  # 当前平台登录用户ID
+    request_id: str  # 查询全链路幂等ID，与 task_id 相同
+    request_start_time: datetime  # 带时区的查询开始时间
+    first_token_time: datetime  # 首次产生用户可见答案的时间
 
     original_query: str  # 用户原始问题
 

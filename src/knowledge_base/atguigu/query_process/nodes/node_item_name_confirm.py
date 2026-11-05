@@ -8,13 +8,18 @@ from langchain_core.messages import SystemMessage, HumanMessage
 from atguigu.config.config import lm_config, milvus_config
 from atguigu.query_process.base import NodeBase
 from atguigu.query_process.prompt import ITEM_NAME_EXTRACT_SYSTEM_PROMPT, ITEM_NAME_EXTRACT_TEMPLATE
-from atguigu.query_process.state import QueryGraphState
+from atguigu.query_process.state import (
+    ANSWER_TYPE_CLARIFY,
+    ANSWER_TYPE_NORMAL,
+    QueryGraphState, ANSWER_TYPE_MISSING,
+)
 from atguigu.tool.logger import logger
 from atguigu.utils.embedding_utils import generate_embeddings
 from atguigu.utils.llm_utils import get_llm_client
 from atguigu.utils.milvus_utils import hybrid_search, create_hybrid_search_request
 from atguigu.utils.mongo_history_utils import save_chat_message, format_json, get_recent_messages, \
     update_message_item_names
+from atguigu.utils.query_metrics_utils import query_metrics_registry
 from atguigu.utils.text_utils import normalize_item_name
 
 
@@ -43,7 +48,9 @@ class NodeItemNameConfirm(NodeBase):
         message_id = save_chat_message(session_id, "user", original_query)
 
         # 4. 提取问题中的商品名称，并改写用户问题（调用LLM）
-        extract_result = self._step4_extract_info(original_query, history)
+        extract_result = self._step4_extract_info(
+            original_query, history, state.get("request_id", "")
+        )
         item_names = extract_result.get("item_names")
         rewritten_query = extract_result.get("rewritten_query")
 
@@ -69,6 +76,7 @@ class NodeItemNameConfirm(NodeBase):
             "rewritten_query": rewritten_query,
             "item_names": dict_result.get("item_names"),
             "answer": dict_result.get("answer"),
+            "answer_type": dict_result.get("answer_type", ANSWER_TYPE_NORMAL),
         }
 
     def _step1_validate_param(self, state: QueryGraphState) -> Tuple[str, str]:
@@ -83,7 +91,7 @@ class NodeItemNameConfirm(NodeBase):
 
         return session_id, original_query
 
-    def _step4_extract_info(self, original_query, history) -> Dict:
+    def _step4_extract_info(self, original_query, history, request_id: str = "") -> Dict:
 
 
         try:
@@ -112,6 +120,9 @@ class NodeItemNameConfirm(NodeBase):
             llm_client= get_llm_client(model=lm_config.item_model, json_mode=True)
             response = llm_client.invoke(messages)
 
+            # 3.1 记录商品名识别阶段的 Token 用量（一次 LLM 调用只记一次）
+            query_metrics_registry.record_usage(request_id, response, self.name)
+
             # 4. 获取响应
             content = response.content
 
@@ -136,6 +147,8 @@ class NodeItemNameConfirm(NodeBase):
             return result
 
         except Exception as e:
+            # 异常已被吞掉，这里补记一次“调用失败”，保证调用次数不漏
+            query_metrics_registry.record_usage(request_id, None, self.name)
             logger.exception(f"商品信息提取失败：{e}")
             return {"item_names":[], "rewritten_query": original_query}
 
@@ -269,7 +282,8 @@ class NodeItemNameConfirm(NodeBase):
 
             return {
                 "item_names": confirmed_item_names,
-                "answer": "" # 无answer
+                "answer": "", # 无answer
+                "answer_type": ANSWER_TYPE_NORMAL
             }
 
         # 分支B（有候选商品）
@@ -277,13 +291,15 @@ class NodeItemNameConfirm(NodeBase):
             option_str= "、".join(options)
             return {
                 "item_names": [],
-                "answer": f"您是想咨询以下哪个产品：{option_str}，请明确" # 有answer
+                "answer": f"您是想咨询以下哪个产品：{option_str}，请明确", # 有answer
+                "answer_type": ANSWER_TYPE_CLARIFY
             }
 
         # 分支C（无结果）
         return {
             "item_names": [],
-            "answer": "抱歉，未找到相关产品，请提供准确的商品型号和商品名称。" # 有answer
+            "answer": "抱歉，未找到相关产品，请提供准确的商品型号和商品名称。", # 有answer
+            "answer_type": ANSWER_TYPE_MISSING,
         }
 
     def _step8_write_history(self, dict_result, session_id, original_query, rewritten_query, message_id):

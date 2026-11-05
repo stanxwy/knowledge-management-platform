@@ -16,7 +16,7 @@ from atguigu.import_process.base import NodeBase
 from atguigu.import_process.prompt import IMAGE_SUMMARY
 from atguigu.import_process.state import ImportGraphState
 from atguigu.tool.logger import logger
-from atguigu.utils.minio_utils import get_minio_client
+from atguigu.utils.minio_utils import get_minio_client, ensure_bucket
 
 
 class NodeMDImg(NodeBase):
@@ -308,16 +308,19 @@ class NodeMDImg(NodeBase):
         minio_img_dir = minio_config.img_dir
         upload_dir = f"{minio_img_dir}/{file_title}".replace(" ", "")
 
-        # 2. 清理旧数据
+        # 2. 兜底校验Bucket：MinIO重启/容器重建后桶可能已丢失，这里强制重新确认
+        ensure_bucket(force=True)
+
+        # 3. 清理旧数据
         self._clean_minio_directory(upload_dir)
 
-        # 3. 上传新图片，获取URL映射
+        # 4. 上传新图片，获取URL映射
         urls = self._upload_images_batch(upload_dir, images)
 
-        # 4. 合并图片摘要和URL
+        # 5. 合并图片摘要和URL
         image_info = self._merge_summary_and_url(summaries, urls)
 
-        # 5. 替换MD内容中的本地图片引用为MinIO远程引用
+        # 6. 替换MD内容中的本地图片引用为MinIO远程引用
         md_content = self._process_md_file(md_content, image_info)
 
         return md_content

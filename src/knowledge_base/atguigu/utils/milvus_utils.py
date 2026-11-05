@@ -219,6 +219,7 @@ def delete_chunk(document_id: str, chunk_id: str) -> None:
         collection_name=collection_name,
         filter=chunk_filter,
         # 等待QueryNode追平最新时间戳，避免读到删除前的旧快照。
+        # 默认情况下，Milvus不是强一致（Bounded - 有界滞后），（强一致Strong）
         consistency_level=_CHUNK_ADMIN_CONSISTENCY_LEVEL,
     )
 

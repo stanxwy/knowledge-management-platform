@@ -10,6 +10,7 @@ from atguigu.utils.embedding_utils import generate_embeddings
 from atguigu.utils.llm_utils import get_llm_client
 from atguigu.utils.milvus_utils import escape_milvus_string, create_hybrid_search_request, hybrid_search
 from atguigu.utils.mongo_history_utils import format_json
+from atguigu.utils.query_metrics_utils import query_metrics_registry
 
 
 class NodeSearchEmbeddingHyde(NodeBase):
@@ -28,7 +29,9 @@ class NodeSearchEmbeddingHyde(NodeBase):
             rewritten_query, item_names = self._step1_validate_param(state)
 
             # 2、生成假设性文档
-            hyde_doc = self._step2_create_hyde_doc(rewritten_query)
+            hyde_doc = self._step2_create_hyde_doc(
+                rewritten_query, state.get("request_id", "")
+            )
 
             # 3、用“重写问题 + 假设文档”检索切片
             res = self._step3_search_embedding_hyde(
@@ -57,17 +60,21 @@ class NodeSearchEmbeddingHyde(NodeBase):
 
         return query, item_names
 
-    def _step2_create_hyde_doc(self, rewritten_query):
+    def _step2_create_hyde_doc(self, rewritten_query, request_id: str = ""):
 
         try:
 
             llm = get_llm_client()
             hyde_prompt = HYDE_PROMPT.format(rewritten_query=rewritten_query)
             response = llm.invoke(hyde_prompt)
+            # 记录假设性文档生成阶段的 Token 用量
+            query_metrics_registry.record_usage(request_id, response, self.name)
             hyde_doc = response.content
             return hyde_doc
 
         except Exception as e:
+            # process 会捕获异常并返回空结果，此处补记一次失败调用
+            query_metrics_registry.record_usage(request_id, None, self.name)
             logger.exception(f"假设性文档生成失败: {e}")
             raise
 

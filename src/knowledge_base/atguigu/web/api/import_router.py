@@ -50,9 +50,13 @@ async def upload_file(
     """
     上传文件接口
     """
+
+    # 生成任务的task_id, 生成文档的document_id, 生成文件的sha256指纹信息， 将文件上传到minio
     upload_context = service.process_upload_file(file)
-    # 8. 启动后台任务,调用工作流
+
+    # 启动后台任务,调用工作流
     background_tasks.add_task(service.run_graph_task, upload_context)
+
     return UploadResponse(message="文件上传成功", task_id=upload_context["task_id"])
 
 

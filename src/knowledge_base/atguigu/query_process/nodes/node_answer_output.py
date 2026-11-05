@@ -1,14 +1,17 @@
 # atguigu/query_process/nodes/node_answer_output.py
 import re
+from datetime import datetime
 from typing import List, Dict, Tuple
+from zoneinfo import ZoneInfo
 
 from atguigu.config.config import minio_config
 from atguigu.query_process.base import NodeBase
 from atguigu.query_process.prompt import ANSWER_PROMPT
-from atguigu.query_process.state import QueryGraphState
+from atguigu.query_process.state import ANSWER_TYPE_NORMAL, QueryGraphState
 from atguigu.tool.logger import logger
 from atguigu.utils.llm_utils import get_llm_client
 from atguigu.utils.mongo_history_utils import save_chat_message
+from atguigu.utils.query_metrics_utils import extract_token_usage, query_metrics_registry
 from atguigu.utils.sse_utils_sync import push_sse_event, SSEEvent
 
 
@@ -32,14 +35,26 @@ class NodeAnswerOutput(NodeBase):
         # 1. 获取task_id
         task_id= state.get("task_id")
 
+        # 1.1 上游未显式给出回答类型时，视为正常回答（上报日志需要该字段）
+        state.setdefault("answer_type", ANSWER_TYPE_NORMAL)
+
         # 2. 获取answer
         answer = state.get("answer")
 
         # 3. 判断是否有answer
         if answer:
 
+            # 直接答案（澄清/拒识）同样构成“首个可见答案”
+            self._mark_first_token(state)
+
             # 将事件结果放入异步队列
-             push_sse_event(task_id, SSEEvent.FINAL, {"answer": answer})
+            # push_sse_event(task_id, SSEEvent.FINAL, {"answer": answer})
+            # 将事件结果放入异步队列
+            push_sse_event(task_id, SSEEvent.FINAL, {
+                "answer": answer,
+                "answer_type": state.get("answer_type", 0),
+                "item_names": state.get("item_names") or [],
+            })
 
         else:
 
@@ -59,7 +74,12 @@ class NodeAnswerOutput(NodeBase):
                 self._step4_write_history(state, image_urls=image_urls)
 
             # 5. 流式输出结束，发送 final 事件
-            push_sse_event(task_id, SSEEvent.FINAL, {"image_urls": image_urls})
+            # push_sse_event(task_id, SSEEvent.FINAL, {"image_urls": image_urls})
+            push_sse_event(task_id, SSEEvent.FINAL, {
+                "image_urls": image_urls,
+                "answer_type": state.get("answer_type", 0),
+                "item_names": state.get("item_names") or [],
+            })
 
         return state
 
@@ -168,28 +188,69 @@ class NodeAnswerOutput(NodeBase):
     def _step2_generate_response(self, state: QueryGraphState, prompt: str) -> QueryGraphState:
         """
         Step2：生成回答
+        流式生成的同时采集 Token 用量与首 Token 时间
         """
         # 获取 LLM 客户端
         llm = get_llm_client()
 
         # 获取task_id
         task_id = state.get("task_id")
+        request_id = state.get("request_id", "")
 
         final_text = ""
+        last_chunk = None
+        input_tokens = None
+        output_tokens = None
         try:
             # 使用 stream 方法进行流式生成
             for chunk in llm.stream(prompt):
+                last_chunk = chunk
+
+                # 流式 usage 通常只出现在最后一个 chunk，先逐个提取、以最后非空值为准
+                chunk_input, chunk_output = extract_token_usage(chunk)
+                if chunk_input is not None:
+                    input_tokens = chunk_input
+                if chunk_output is not None:
+                    output_tokens = chunk_output
+
                 delta = chunk.content
                 if delta:
+                    # 第一个非空 delta 即首 Token 时间
+                    if not final_text:
+                        self._mark_first_token(state)
+
                     # 将增量内容放入队列
                     push_sse_event(task_id, SSEEvent.DELTA, {"delta": delta})
                     final_text += delta
 
         except Exception as e:
+            # 一次 LLM 调用只记录一次：异常路径记 None
+            query_metrics_registry.record_usage(request_id, None, self.name)
             push_sse_event(task_id, SSEEvent.ERROR, {"error": str(e)})
             logger.error(f"流式生成出错: {e}", exc_info=True)
+            return final_text
+
+        # 循环结束后合并为一次 usage 记录，与“一次 LLM 调用”语义对齐
+        usage_response = last_chunk
+        if input_tokens is not None or output_tokens is not None:
+            usage_response = {
+                "usage_metadata": {
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                }
+            }
+        query_metrics_registry.record_usage(request_id, usage_response, self.name)
 
         return final_text
+
+    @staticmethod
+    def _mark_first_token(state: QueryGraphState) -> None:
+        """记录当前查询首次产生用户可见答案的时间"""
+        if state.get("first_token_time") is not None:
+            return
+        occurred_at = datetime.now(ZoneInfo("Asia/Shanghai"))
+        query_metrics_registry.mark_first_token(state.get("request_id", ""), occurred_at)
+        state["first_token_time"] = occurred_at
 
     def _step3_extract_images_from_docs(self, docs):
         """

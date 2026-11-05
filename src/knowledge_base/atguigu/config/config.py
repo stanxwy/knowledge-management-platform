@@ -118,3 +118,19 @@ class FileUploadConfig:
 file_upload_config = FileUploadConfig(
     data_based_root_dir=os.getenv("DATA_BASED_ROOT_DIR")
 )
+
+
+# 查询日志上报配置
+@dataclass
+class QueryLogConfig:
+    url: str
+    timeout_seconds: float
+    enabled: bool
+
+
+query_log_config = QueryLogConfig(
+    url=os.getenv("KMP_QUERY_LOG_URL", "http://localhost:8080/openapi/kmp/knowledgeQueryLog"),
+    timeout_seconds=float(os.getenv("KMP_QUERY_LOG_TIMEOUT_SECONDS", "2")),
+    # 特殊处理：将.env中的1/0转为布尔值，兼容常见的数字/字符串格式
+    enabled=os.getenv("KMP_QUERY_LOG_ENABLED", "1") in ("1", "True", "true")
+)

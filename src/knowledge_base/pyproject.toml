@@ -25,6 +25,7 @@ dependencies = [
     "logger>=1.4",
     "openai-agents>=0.18.2",
     "dashscope>=1.26.3",
+    "httpx>=0.28.1",
     "uvicorn[standard]>=0.51.0",
 ]
 

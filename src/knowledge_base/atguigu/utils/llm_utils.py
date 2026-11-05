@@ -39,7 +39,10 @@ def get_llm_client(model: str | None = None, json_mode: bool = False) -> ChatOpe
         base_url=lm_config.base_url,
         temperature=lm_config.llm_temperature,
         extra_body=extra_body,
-        model_kwargs = model_kwargs
+        model_kwargs = model_kwargs,
+        # 流式响应也返回 usage：自定义 base_url 时该开关默认关闭，
+        # 不开启则流式 chunk 没有 usage_metadata，查询日志只能上报 null
+        stream_usage=True
     )
 
     # 7. 缓存模型对象

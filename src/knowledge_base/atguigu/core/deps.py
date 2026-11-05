@@ -3,6 +3,7 @@ from functools import lru_cache
 from atguigu.services.import_file_service import ImportFileService
 from atguigu.services.knowledge_units_service import KnowledgeUnitsService
 from atguigu.services.query_service import QueryService
+from atguigu.services.reference_answer_service import ReferenceAnswerService
 
 
 @lru_cache
@@ -16,3 +17,7 @@ def get_import_file_service() -> ImportFileService:
 @lru_cache
 def get_query_service() -> QueryService:
     return QueryService()
+
+@lru_cache
+def get_reference_answer_service() -> ReferenceAnswerService:
+    return ReferenceAnswerService()

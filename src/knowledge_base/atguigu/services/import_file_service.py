@@ -25,6 +25,7 @@ class ImportFileService:
 
     # 4. 后台任务
     def run_graph_task(self, upload_context: Dict[str, str]):
+
         task_id = upload_context["task_id"]
         try:
             # 1. 更新任务的全局状态为处理中
@@ -57,9 +58,11 @@ class ImportFileService:
 
             final_chunks = final_milvus_state.get("chunks", [])
             item_name = str(final_milvus_state.get("item_name", "")).strip()
+
             # 平台使用该名称建立知识单元并关联后续问答。
             if not item_name or len(item_name) > 128:
                 raise RuntimeError("导入流程识别出的item_name为空或超过128个字符")
+
             result = {
                 "document_id": upload_context["document_id"],
                 "item_name": item_name,
@@ -75,8 +78,6 @@ class ImportFileService:
             update_task_status(task_id, TASK_STATUS_FAILED)
             logger.error(f"{task_id} : 任务执行失败: {e}", exc_info=True)
             # logger.exception(f"{task_id} : 任务执行失败: {e}")
-
-
 
 
     def _calculate_file_sha256(self, import_file_path: str) -> str:
@@ -120,14 +121,15 @@ class ImportFileService:
         # ======================将文件上传到MinIO服务器上====================
 
         # 6. 将文件上传到MinIO
+        # object_name 提前构造，避免上传失败时后续拼接下载URL报NameError
+        minio_bucket_name = minio_config.bucket_name
+        minio_object_name = f"pdf_files/{datetime.now().strftime('%Y%m%d')}/{file.filename}"
         try:
             minio_client = get_minio_client()
-            minio_bucket_name = minio_config.bucket_name
-            minio_object_name = f"pdf_files/{datetime.now().strftime('%Y%m%d')}/{file.filename}"
-
             minio_client.fput_object(minio_bucket_name, minio_object_name, local_file_path)
         except Exception as e:
-            logger.warning(f"文件上传到MinIO失败: {e}")
+            # 原件上传属于非核心业务，不阻塞导入，但原件下载链接会失效
+            logger.warning(f"文件上传到MinIO失败，原件下载链接将不可用: {e}")
 
         encoded_object_name = quote(minio_object_name, safe="/")
         original_file_download_url = f"/{minio_bucket_name}/{encoded_object_name}"
@@ -141,9 +143,6 @@ class ImportFileService:
             "original_file_download_url": original_file_download_url,
             "file_sha256": file_sha256,
         }
-
-        #
-        # time.sleep(10)
 
         # 7. 对文件上传任务进行追踪(已完成)
         add_done_task(task_id, "upload_file")
