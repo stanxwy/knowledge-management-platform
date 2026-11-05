@@ -104,37 +104,35 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph 阶段一["🖥️ 阶段一：提交任务（用户请求线程，毫秒级）"]
+    subgraph 阶段一["阶段一: 提交任务(用户请求线程,毫秒级)"]
         A([管理员点击 问题归纳]) --> B["Controller 接收 POST 请求"]
         B --> C{有检测权限?}
-        C -- 无 --> C1(["❌ 403 拒绝"])
+        C -- 无 --> C1(["403 拒绝"])
         C -- 有 --> D["计算检测窗口<br/>上一整点 ~ 当前时刻"]
         D --> E["数据库插入任务记录<br/>状态 = 待执行 PENDING"]
         E --> F["把任务扔进线程池队列<br/>(不等结果,立即返回)"]
         F --> G{队列塞得下吗?}
         G -- "塞不下(队列满)" --> H["更新任务状态 = 失败 FAILED<br/>原因: 提交失败"]
         H --> I(["用户看到: 任务提交失败"])
-        G -- 塞得下 --> J(["用户看到: 任务已创建 taskId<br/>(检测并没有做完!)"])
+        G -- "塞得下" --> J(["用户看到:任务已创建 taskId<br/>(检测并没有做完!)"])
     end
-
-    subgraph 阶段二["⚙️ 阶段二：执行检测（后台worker线程,耗时可能几分钟）"]
+    subgraph 阶段二["阶段二: 执行检测(后台worker线程,耗时可能几分钟)"]
         K["线程池取出任务"] --> L{任务状态还是<br/>待执行吗?}
-        L -- 不是 --> L1["直接放弃<br/>(防止重复执行)"]
-        L -- 是 --> M["状态改为 执行中 RUNNING"]
+        L -- "不是" --> L1["直接放弃<br/>(防止重复执行)"]
+        L -- "是" --> M["状态改为 执行中 RUNNING"]
         M --> N["扫描窗口内的待检测问题"]
         N --> O["逐题串行处理:<br/>匹配已有簇 / 新建簇 / 跳过"]
         O --> P{这一题出错?}
-        P -- 是 --> Q["失败计数+1 记日志<br/>该题留待下批重试<br/>不中断整批"]
-        P -- 否 --> R["计入成功统计"]
+        P -- "是" --> Q["失败计数+1 记日志<br/>该题留待下批重试<br/>不中断整批"]
+        P -- "否" --> R["计入成功统计"]
         Q --> S{还有下一题?}
         R --> S
-        S -- 有 --> O
-        S -- 无 --> T["写入各项统计数字"]
+        S -- "有" --> O
+        S -- "无" --> T["写入各项统计数字"]
         T --> U{整批顺利结束?}
-        U -- 是 --> V(["状态 = 完成 COMPLETED ✅"])
-        U -- 否(批次级异常) --> W(["状态 = 失败 FAILED ❌"])
+        U -- "是" --> V(["状态 = 完成 COMPLETED"])
+        U -- "否(批次级异常)" --> W(["状态 = 失败 FAILED"])
     end
-
     J -.->|"分界线:两阶段互不等待<br/>只靠队列+数据库交接"| K
     V -.-> Y["前端刷新任务列表<br/>看到最终结果"]
     W -.-> Y
@@ -589,9 +587,8 @@ private TaskStatistics executeQuestions(KnowledgeQuestionClusterCheckTask task, 
             // TODO: 拿一条用户提问，判断它和已有的"问题簇"是不是同一个问题，是就归进去，不是就新建一个簇,不合适自动处理的就跳过
             // 定时任务触发,没有用户id，使用默认管理员用户id
             Long operatorUserId = task.getCreateUserId() == null ? SYSTEM_OPERATOR_USER_ID : task.getCreateUserId();
-            //int action = matchService.matchQuestion(task.getId(), question, operatorUserId);
-
-            int action = KnowledgeQuestionClusterCheckConstants.ACTION_MATCHED;
+            int action = matchService.matchQuestion(task.getId(), question, operatorUserId);
+            //int action = KnowledgeQuestionClusterCheckConstants.ACTION_MATCHED;
 
             // 按单题最终动作生成批次摘要，不再读取任务明细表二次汇总。
             if (action == KnowledgeQuestionClusterCheckConstants.ACTION_MATCHED)
@@ -644,11 +641,7 @@ private void finishTask(KnowledgeQuestionClusterCheckTask task,
 }
 ```
 
-
-
-这段代码最关键的是 `executeQuestions`：它逐题捕获异常。某一题失败只增加 `failed`，不会跳出循环；这道题的查询日志仍是待检测。
-
-
+这段代码最关键的是 `executeQuestions`：它逐题捕获异常。某一题失败只增加 `failed`，不会跳出循环；这道题的查询日志仍是待检测，等待下次检测任务。
 
 ## 4.8 Quartz 入口 完善
 
